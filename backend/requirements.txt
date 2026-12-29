@@ -1,0 +1,23 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+pydantic-settings>=2.2
+email-validator>=2.1
+PyJWT[crypto]>=2.8
+httpx>=0.27
+tzdata>=2024.1
+gunicorn>=21.2
+
+# test
+pytest>=8.0
+pytest-asyncio>=0.23
+hypothesis>=6.100
+
+# cosmos
+azure-cosmos>=4.7
+azure-identity>=1.16
+# transport required by the async clients (azure.cosmos.aio, azure.identity.aio)
+aiohttp>=3.9
+# pymongo is kept only for bson.ObjectId (domain ids); no Mongo driver usage
+pymongo>=4.6
+pyyaml>=6.0

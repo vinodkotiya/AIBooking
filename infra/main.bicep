@@ -1,0 +1,99 @@
+targetScope = 'resourceGroup'
+
+@description('Azure region for Cosmos DB and App Service.')
+param location string = resourceGroup().location
+
+@description('Prefix for resource names.')
+@minLength(2)
+@maxLength(20)
+param namePrefix string
+
+@description('Custom domain for the Static Web App.')
+param customDomain string = 'booking.onekarma.ai'
+
+@description('Bind the custom domain. Set to true only after the DNS CNAME resolves.')
+param bindCustomDomain bool = false
+
+@description('Microsoft Entra tenant id used to validate admin tokens.')
+param entraTenantId string
+
+@description('Microsoft Entra client id (audience) of the app registration.')
+param entraClientId string
+
+@description('Region for the App Service plan and web app. Defaults to location.')
+param apiLocation string = location
+@description('Region for the Static Web App (limited set of regions).')
+param swaLocation string = 'eastus2'
+
+@description('App Service plan SKU.')
+param appServiceSku string = 'B1'
+
+var suffix = uniqueString(resourceGroup().id)
+var prefix = toLower(replace(namePrefix, '_', '-'))
+var cosmosAccountName = take('${prefix}-cos-${suffix}', 44)
+var webAppName = take('${prefix}-api-${suffix}', 60)
+var planName = take('${prefix}-plan-${suffix}', 40)
+var staticSiteName = take('${prefix}-web-${suffix}', 40)
+var databaseName = 'booking'
+
+module staticWebApp 'modules/staticwebapp.bicep' = {
+  name: 'staticwebapp'
+  params: {
+    name: staticSiteName
+    location: swaLocation
+  }
+}
+
+module cosmos 'modules/cosmos.bicep' = {
+  name: 'cosmos'
+  params: {
+    accountName: cosmosAccountName
+    location: location
+    databaseName: databaseName
+  }
+}
+
+module appService 'modules/appservice.bicep' = {
+  name: 'appservice'
+  params: {
+    webAppName: webAppName
+    planName: planName
+    location: apiLocation
+    sku: appServiceSku
+    cosmosEndpoint: cosmos.outputs.endpoint
+    cosmosDatabase: databaseName
+    frontendOrigins: 'https://${staticWebApp.outputs.defaultHostname},https://${customDomain}'
+    entraTenantId: entraTenantId
+    entraClientId: entraClientId
+  }
+}
+
+module rbac 'modules/rbac.bicep' = {
+  name: 'rbac'
+  params: {
+    cosmosAccountName: cosmos.outputs.accountName
+    principalId: appService.outputs.principalId
+  }
+}
+
+module domain 'modules/domain.bicep' = if (bindCustomDomain) {
+  name: 'domain'
+  params: {
+    staticSiteName: staticWebApp.outputs.name
+    customDomain: customDomain
+  }
+}
+
+output apiUrl string = appService.outputs.apiUrl
+output staticWebAppName string = staticWebApp.outputs.name
+output staticWebAppDefaultHostname string = staticWebApp.outputs.defaultHostname
+output cosmosEndpoint string = cosmos.outputs.endpoint
+output webAppName string = appService.outputs.webAppName
+output dnsRecords array = [
+  {
+    type: 'CNAME'
+    name: split(customDomain, '.')[0]
+    value: staticWebApp.outputs.defaultHostname
+    ttl: 3600
+  }
+]
