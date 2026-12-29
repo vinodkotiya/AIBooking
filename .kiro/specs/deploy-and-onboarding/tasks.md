@@ -251,7 +251,7 @@ Existing code that is replaced: `backend/app/db.py`, `backend/app/tenancy/reposi
     - Record the outputs: `apiUrl`, `staticWebAppName`, `staticWebAppDefaultHostname`, `cosmosEndpoint`, `dnsRecords`
     - _Requirements: 5.1, 5.2, 5.3, 5.7, 6.2_
 
-  - [~] 12.3 [MANUAL] Configure GitHub secrets and variables
+  - [x] 12.3 [MANUAL] Configure GitHub secrets and variables
     - User creates the GitHub repository (if absent) and sets secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_STATIC_WEB_APPS_API_TOKEN` and variables `API_APP_NAME`, `API_BASE_URL`, `VITE_ENTRA_CLIENT_ID`, `VITE_ENTRA_TENANT_ID`; also sets up the OIDC federated credential for the deploy identity
     - _Requirements: 7.3, 7.4_
 

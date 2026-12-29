@@ -206,7 +206,7 @@ Variables:
 | Name | Value |
 |---|---|
 | `API_APP_NAME` | `webAppName` output. |
-| `API_BASE_URL` | `apiUrl` output (passed to the build as `VITE_API_BASE_URL`). |
+| `API_BASE_URL` | `apiUrl` output **plus the `/api` suffix**, e.g. `https://<app>.azurewebsites.net/api` (passed to the build as `VITE_API_BASE_URL`). |
 | `VITE_ENTRA_CLIENT_ID` | Entra client id of the SPA app registration. |
 | `VITE_ENTRA_TENANT_ID` | Entra tenant id. |
 
