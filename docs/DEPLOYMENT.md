@@ -235,6 +235,8 @@ az role assignment create --assignee <DEPLOY_APP_ID> --role Contributor \
 
 Use `<DEPLOY_APP_ID>` as `AZURE_CLIENT_ID`. The role is scoped to the resource group only.
 
+Note: GitHub repositories may present an immutable-ID subject format, `repo:<owner>@<ownerId>/<repo>@<repoId>:ref:refs/heads/main`. If login fails with `AADSTS700213` (no matching federated identity record), copy the exact subject from the error message into an additional federated credential (keep the plain one if you like).
+
 ## 9. Local development with the Cosmos emulator
 
 1. Start the [Azure Cosmos DB emulator](https://learn.microsoft.com/azure/cosmos-db/emulator) (Windows installer or the Linux Docker image). Default endpoint `https://localhost:8081`.
