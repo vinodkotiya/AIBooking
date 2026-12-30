@@ -50,7 +50,7 @@ def _make():
 
 
 async def _registry_ids(repos) -> set[str]:
-    return {d["id"] async for d in repos.registry.query_items("SELECT * FROM c", None, None)}
+    return {d["id"] async for d in repos.registry.query_items("SELECT * FROM c")}
 
 
 async def _check(repos, reg, slugs, oids, emails):

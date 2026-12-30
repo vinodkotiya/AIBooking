@@ -55,8 +55,8 @@ async def test_query_grammar_and_scope():
         await c.create_item({"id": str(i), "tenant_id": t, "status": s, "n": i})
     q = "SELECT * FROM c WHERE c.status IN (@p0, @p1) AND c.n >= @p2 ORDER BY c.n DESC"
     params = [{"name": "@p0", "value": "confirmed"}, {"name": "@p1", "value": "pending"}, {"name": "@p2", "value": 0}]
-    assert [d["id"] for d in await _all(c.query_items(q, params, partition_key="t1"))] == ["0"]
-    assert [d["id"] for d in await _all(c.query_items(q, params))] == ["2", "0"]
+    assert [d["id"] for d in await _all(c.query_items(q, parameters=params, partition_key="t1"))] == ["0"]
+    assert [d["id"] for d in await _all(c.query_items(q, parameters=params))] == ["2", "0"]
     with pytest.raises(NotImplementedError):
         await _all(c.query_items("SELECT c.id FROM c"))
     assert ("query_items", "t1") in c.calls

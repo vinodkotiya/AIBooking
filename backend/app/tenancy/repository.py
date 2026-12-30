@@ -91,7 +91,7 @@ class TenantScopedRepository:
             query += f" ORDER BY c.{ofield} {direction}"
         return [
             from_item(i)
-            async for i in self.container.query_items(query, params, partition_key=self._pk)
+            async for i in self.container.query_items(query=query, parameters=params, partition_key=self._pk)
         ]
 
     async def insert(self, doc: dict) -> ObjectId:

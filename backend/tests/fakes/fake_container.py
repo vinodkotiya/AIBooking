@@ -206,9 +206,16 @@ class Fake_Container:
     async def query_items(
         self,
         query: str,
+        *extra: Any,
         parameters: list[dict] | None = None,
         partition_key: str | None = None,
     ) -> AsyncIterator[dict]:
+        # Mirror azure.cosmos add_args_to_kwargs(["query"], ...): only `query` may be positional.
+        if extra:
+            raise ValueError(
+                f"Positional argument is out of range. Expected 1 arguments, "
+                f"but got {1 + len(extra)} instead. Please review argument list in API documentation."
+            )
         pk = None if partition_key is None else str(partition_key)
         await self._begin("query_items", pk)
         conds, order = self._parse(query, parameters)

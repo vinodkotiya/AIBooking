@@ -103,11 +103,11 @@ class Registry:
 
     async def reindex(self) -> None:
         """Recreate missing registry docs from tenants and users (cross-partition; repair only)."""
-        async for t in self.tenants.query_items("SELECT * FROM c", None, None):
+        async for t in self.tenants.query_items(query="SELECT * FROM c"):
             slug = t.get("tenant_slug")
             if is_valid_slug(slug):
                 await self._ensure(registry_doc(slug_key(slug), "slug", t["id"]))
-        async for u in self.users.query_items("SELECT * FROM c", None, None):
+        async for u in self.users.query_items(query="SELECT * FROM c"):
             tid, uid = u["tenant_id"], u["id"]
             oid = u.get("oid")
             if oid and not is_unset_oid(oid):

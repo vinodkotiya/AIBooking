@@ -14,7 +14,7 @@ pytest-asyncio>=0.23
 hypothesis>=6.100
 
 # cosmos
-azure-cosmos>=4.7
+azure-cosmos>=4.9,<5
 azure-identity>=1.16
 # transport required by the async clients (azure.cosmos.aio, azure.identity.aio)
 aiohttp>=3.9

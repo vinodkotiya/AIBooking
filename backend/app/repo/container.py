@@ -30,6 +30,7 @@ class Container(Protocol):
     def query_items(
         self,
         query: str,
+        *,
         parameters: list[dict] | None = None,
         partition_key: str | None = None,
     ) -> AsyncIterator[dict]: ...  # partition_key=None means cross-partition
