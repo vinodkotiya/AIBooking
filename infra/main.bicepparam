@@ -10,3 +10,9 @@ param appServiceSku = 'B1'
 // Override at deploy time, e.g. -p entraTenantId=<guid> entraClientId=<guid>
 param entraTenantId = ''
 param entraClientId = ''
+
+// Optional token validation settings (AUTH_ISSUERS, AUTH_JWKS_URL, AUTH_AUDIENCES).
+// See docs/DEPLOYMENT.md section 10 for the values to use.
+param authIssuers = ''
+param authJwksUrl = ''
+param authAudiences = ''

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { MsalProvider } from "@azure/msal-react";
 import { setAuthHandlers } from "../api/client";
-import { acquireToken, startLogin } from "./useAuthToken";
+import { acquireToken, startLogout } from "./useAuthToken";
 import { msalInstance } from "./msalConfig";
 
 /** Initializes MSAL, then wires the API client to it. */
@@ -23,7 +23,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => undefined)
       .finally(() => {
         if (!cancelled) {
-          setAuthHandlers({ getToken: () => acquireToken(msalInstance), onUnauthorized: () => startLogin(msalInstance) });
+          setAuthHandlers({ getToken: (forceRefresh) => acquireToken(msalInstance, forceRefresh),
+            onUnauthorized: () => startLogout(msalInstance), });
           setReady(true);
         }
       });

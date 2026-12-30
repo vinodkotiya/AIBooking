@@ -8,6 +8,7 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.auth.jwt_validator import JwtError, JwtValidator, get_validator
+from app.auth.identity import Identity, IdentityError, identity_from_claims
 from app.db import Repositories, get_repos
 
 bearer = HTTPBearer(auto_error=False)
@@ -20,31 +21,35 @@ class AdminContext:
     role: str
 
 
-async def get_current_admin(
+async def get_current_identity(
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
-    repos: Repositories = Depends(get_repos),
     validator: JwtValidator = Depends(get_validator),
-) -> AdminContext:
+) -> Identity:
     if creds is None or not creds.credentials:
         raise HTTPException(status_code=401, detail="Invalid or missing token")
     try:
         claims = await validator.validate(creds.credentials)
-    except JwtError:
+        return identity_from_claims(claims)
+    except (JwtError, IdentityError):
         raise HTTPException(status_code=401, detail="Invalid or missing token")
 
-    # The users lookup runs on every request (no caching). The Entra `tid`
-    # claim is intentionally never read: tenant comes from the user record.
-    user = None
-    oid = claims.get("oid")
-    if isinstance(oid, str) and oid:
-        user = await repos.registry_lookup.find_user("oid", oid)
+
+async def find_user_for_identity(repos: Repositories, identity: Identity) -> dict | None:
+    """Look up the user by oid first, then by email. No caching."""
+    user = await repos.registry_lookup.find_user("oid", identity.oid)
     if user is None:
-        email = claims.get("email") or claims.get("preferred_username")
-        if isinstance(email, str) and email:
-            user = await repos.registry_lookup.find_user("email", email)
+        user = await repos.registry_lookup.find_user("email", identity.email)
+    return user
+
+
+async def get_current_admin(
+    identity: Identity = Depends(get_current_identity),
+    repos: Repositories = Depends(get_repos),
+) -> AdminContext:
+    # The Entra `tid` claim is intentionally never read: tenant comes from the user record.
+    user = await find_user_for_identity(repos, identity)
     if user is None:
         raise HTTPException(status_code=403, detail="No user record")
-
     return AdminContext(
         tenant_id=user["tenant_id"],
         user_id=user["_id"],

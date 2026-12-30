@@ -77,8 +77,8 @@ export function buildUrl(path: string, query?: RequestOptions["query"], base = A
 
 export interface AuthHandlers {
   /** Returns an access token, or null when sign-in is required. */
-  getToken: () => Promise<string | null>;
-  /** Called on a 401 from an admin route to start re-login. */
+  getToken: (forceRefresh?: boolean) => Promise<string | null>;
+  /** Called after a second consecutive 401 on an authenticated route; signs the user out. */
   onUnauthorized: () => void | Promise<void>;
 }
 
@@ -93,21 +93,32 @@ export function isAdminPath(path: string): boolean {
   return /^(\/api)?\/admin(\/|$|\?)/.test(path);
 }
 
+/** True for paths that need a bearer token: admin, /me and /onboarding. */
+export function requiresAuth(path: string): boolean {
+  return isAdminPath(path) || /^(\/api)?\/(me|onboarding)(\/|$|\?)/.test(path);
+}
+
 export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const admin = isAdminPath(path);
-  let token = opts.token;
-  if (admin && !token && authHandlers) token = await authHandlers.getToken();
+  const auth = requiresAuth(path);
+  const send = async (forceRefresh: boolean): Promise<Response> => {
+    let token = opts.token;
+    if (auth && !token && authHandlers) token = await authHandlers.getToken(forceRefresh);
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return fetch(buildUrl(path, opts.query), {
+      method: opts.method ?? "GET",
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
+    });
+  };
 
-  const headers: Record<string, string> = { Accept: "application/json" };
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
-  if (token) headers.Authorization = `Bearer ${token}`;
-
-  const res = await fetch(buildUrl(path, opts.query), {
-    method: opts.method ?? "GET",
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    signal: opts.signal,
-  });
+  let res = await send(false);
+  if (res.status === 401 && auth && authHandlers && !opts.token) {
+    res = await send(true);
+    if (res.status === 401) void authHandlers.onUnauthorized();
+  }
 
   let body: unknown = undefined;
   const text = await res.text();
@@ -123,7 +134,6 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
 
   switch (res.status) {
     case 401:
-      if (admin && authHandlers) void authHandlers.onUnauthorized();
       throw new UnauthorizedError(body);
     case 404:
       throw new NotFoundError(body);

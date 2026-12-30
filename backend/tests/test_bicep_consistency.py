@@ -79,3 +79,13 @@ def test_az_bicep_build_succeeds():
         timeout=300,
     )
     assert proc.returncode == 0, proc.stderr
+
+
+def test_appservice_maps_auth_params_to_app_settings():
+    text = _strip_comments((INFRA / "modules" / "appservice.bicep").read_text(encoding="utf-8"))
+    for setting, param in [
+        ("AUTH_ISSUERS", "authIssuers"),
+        ("AUTH_JWKS_URL", "authJwksUrl"),
+        ("AUTH_AUDIENCES", "authAudiences"),
+    ]:
+        assert re.search(rf"name:\s*'{setting}',\s*value:\s*{param}\b", text), setting

@@ -9,7 +9,7 @@ import httpx
 import jwt
 from jwt import PyJWTError
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 
 JwksFetcher = Callable[[], Awaitable[dict]]
 
@@ -29,8 +29,8 @@ class JwtValidator:
     def __init__(
         self,
         *,
-        tenant_id: str,
-        client_id: str,
+        tenant_id: str = "",
+        client_id: str = "",
         jwks_fetcher: JwksFetcher | None = None,
         jwks_uri: str | None = None,
         audiences: list[str] | None = None,
@@ -38,8 +38,10 @@ class JwtValidator:
         leeway_seconds: int = 0,
         min_refresh_interval: float = 30.0,
     ) -> None:
-        if not tenant_id or not client_id:
-            raise ValueError("tenant_id and client_id are required")
+        if not (tenant_id and client_id) and not (jwks_uri and issuers and audiences):
+            raise ValueError(
+                "either tenant_id and client_id, or all of jwks_uri, issuers and audiences, are required"
+            )
         self._jwks_uri = jwks_uri or (
             f"https://login.microsoftonline.com/{tenant_id}/discovery/v2.0/keys"
         )
@@ -126,6 +128,17 @@ class JwtValidator:
         return claims
 
 
+def build_validator(s: Settings) -> JwtValidator:
+    """Build a validator from settings. Empty AUTH_* values keep the workforce defaults."""
+    return JwtValidator(
+        tenant_id=s.entra_tenant_id,
+        client_id=s.entra_client_id,
+        jwks_uri=s.auth_jwks_url.strip() or None,
+        issuers=s.issuer_list or None,
+        audiences=s.audience_list or None,
+    )
+
+
 _validator: JwtValidator | None = None
 
 
@@ -133,6 +146,5 @@ def get_validator() -> JwtValidator:
     """FastAPI dependency: process-wide validator built from settings."""
     global _validator
     if _validator is None:
-        s = get_settings()
-        _validator = JwtValidator(tenant_id=s.entra_tenant_id, client_id=s.entra_client_id)
+        _validator = build_validator(get_settings())
     return _validator

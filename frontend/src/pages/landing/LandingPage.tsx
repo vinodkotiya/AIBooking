@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useIsAuthenticated } from "@azure/msal-react";
+import { Navigate } from "react-router-dom";
 import FeatureList from "./FeatureList";
 import Hero from "./Hero";
-import PlaceholderNotice from "./PlaceholderNotice";
+import { useSignIn } from "./useSignIn";
 
 const STEPS = [
   { title: "Set up", body: "Add your services and the hours you are available." },
@@ -10,7 +11,10 @@ const STEPS = [
 ];
 
 export default function LandingPage() {
-  const [navSignIn, setNavSignIn] = useState(false);
+  const isAuthenticated = useIsAuthenticated();
+  const { signIn, error } = useSignIn();
+
+  if (isAuthenticated) return <Navigate to="/admin" replace />;
 
   return (
     <div className="min-h-screen w-full bg-white text-slate-900">
@@ -19,15 +23,17 @@ export default function LandingPage() {
           <span className="text-lg font-bold text-indigo-600">booking.onekarma.ai</span>
           <button
             type="button"
-            onClick={() => setNavSignIn(true)}
+            onClick={signIn}
             className="min-h-[44px] min-w-[44px] rounded-lg px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             Sign in
           </button>
         </nav>
-        {navSignIn && (
+        {error && (
           <div className="mx-auto w-full max-w-5xl px-4 pb-3 sm:px-6 lg:px-8">
-            <PlaceholderNotice message="Sign in is coming soon" />
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
           </div>
         )}
       </header>

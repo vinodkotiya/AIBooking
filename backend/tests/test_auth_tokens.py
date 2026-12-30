@@ -67,6 +67,7 @@ def _claims(**over) -> dict:
         "nbf": now - 60,
         "iat": now - 60,
         "oid": OID,
+        "email": "a@example.com",
         "tid": TENANT,
     }
     c.update(over)

@@ -20,6 +20,15 @@ param entraTenantId string
 @description('Microsoft Entra client id (audience) of the app registration.')
 param entraClientId string
 
+@description('Optional comma-separated list of accepted token issuers (AUTH_ISSUERS).')
+param authIssuers string = ''
+
+@description('Optional JWKS URL used to validate token signatures (AUTH_JWKS_URL).')
+param authJwksUrl string = ''
+
+@description('Optional comma-separated list of accepted token audiences (AUTH_AUDIENCES).')
+param authAudiences string = ''
+
 @description('Region for the App Service plan and web app. Defaults to location.')
 param apiLocation string = location
 @description('Region for the Static Web App (limited set of regions).')
@@ -65,6 +74,9 @@ module appService 'modules/appservice.bicep' = {
     frontendOrigins: 'https://${staticWebApp.outputs.defaultHostname},https://${customDomain}'
     entraTenantId: entraTenantId
     entraClientId: entraClientId
+    authIssuers: authIssuers
+    authJwksUrl: authJwksUrl
+    authAudiences: authAudiences
   }
 }
 

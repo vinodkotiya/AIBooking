@@ -1,5 +1,6 @@
 import { Outlet, useLocation, useRoutes } from "react-router-dom";
 import { classifyLocation } from "./lib/routing";
+import { AdminBootstrap } from "./auth/AdminBootstrap";
 import { RequireAdmin } from "./auth/RequireAdmin";
 import { adminRoutes } from "./routes/adminRoutes";
 import { publicRoutes } from "./routes/publicRoutes";
@@ -11,7 +12,9 @@ export default function App() {
       path: "/admin",
       element: (
         <RequireAdmin>
-          <Outlet />
+          <AdminBootstrap>
+            <Outlet />
+          </AdminBootstrap>
         </RequireAdmin>
       ),
       children: adminRoutes,

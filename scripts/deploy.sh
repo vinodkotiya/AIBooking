@@ -3,7 +3,8 @@
 # Usage:
 #   scripts/deploy.sh --subscription-id <id> --resource-group <rg> --location <region> \
 #     --entra-tenant-id <id> --entra-client-id <id> [--name-prefix onekarma-booking] \
-#     [--custom-domain booking.onekarma.ai] [--api-location <region>] [--swa-location eastus2] [--app-service-sku B1] [--bind-custom-domain]
+#     [--custom-domain booking.onekarma.ai] [--api-location <region>] [--swa-location eastus2] [--app-service-sku B1] [--bind-custom-domain] \
+#     [--auth-issuers <csv>] [--auth-jwks-url <url>] [--auth-audiences <csv>]
 # No secrets are accepted or printed. Re-run with --bind-custom-domain once the DNS CNAME resolves.
 set -euo pipefail
 
@@ -18,9 +19,12 @@ SWA_LOCATION="eastus2"
 API_LOCATION=""
 BIND_CUSTOM_DOMAIN="false"
 APP_SERVICE_SKU="B1"
+AUTH_ISSUERS=""
+AUTH_JWKS_URL=""
+AUTH_AUDIENCES=""
 
 usage() {
-  sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 die() { echo "Error: $*" >&2; exit 1; }
@@ -41,6 +45,9 @@ while [[ $# -gt 0 ]]; do
     --api-location)      need_value "$@"; API_LOCATION="$2"; shift 2 ;;
     --swa-location)      need_value "$@"; SWA_LOCATION="$2"; shift 2 ;;
     --app-service-sku)   need_value "$@"; APP_SERVICE_SKU="$2"; shift 2 ;;
+    --auth-issuers)      need_value "$@"; AUTH_ISSUERS="$2"; shift 2 ;;
+    --auth-jwks-url)     need_value "$@"; AUTH_JWKS_URL="$2"; shift 2 ;;
+    --auth-audiences)    need_value "$@"; AUTH_AUDIENCES="$2"; shift 2 ;;
     --bind-custom-domain) BIND_CUSTOM_DOMAIN="true"; shift ;;
     -h|--help)           usage; exit 0 ;;
     *)                   usage >&2; die "Unknown option: $1" ;;
@@ -74,20 +81,26 @@ fi
 
 DEPLOYMENT_NAME="booking-$(date +%Y%m%d%H%M%S)"
 echo "Deploying $TEMPLATE as $DEPLOYMENT_NAME (bindCustomDomain=$BIND_CUSTOM_DOMAIN)"
+PARAMS=(
+  "location=$LOCATION"
+  "apiLocation=$API_LOCATION"
+  "namePrefix=$NAME_PREFIX"
+  "entraTenantId=$ENTRA_TENANT_ID"
+  "entraClientId=$ENTRA_CLIENT_ID"
+  "customDomain=$CUSTOM_DOMAIN"
+  "swaLocation=$SWA_LOCATION"
+  "bindCustomDomain=$BIND_CUSTOM_DOMAIN"
+  "appServiceSku=$APP_SERVICE_SKU"
+)
+[[ -z "$AUTH_ISSUERS" ]]   || PARAMS+=("authIssuers=$AUTH_ISSUERS")
+[[ -z "$AUTH_JWKS_URL" ]]  || PARAMS+=("authJwksUrl=$AUTH_JWKS_URL")
+[[ -z "$AUTH_AUDIENCES" ]] || PARAMS+=("authAudiences=$AUTH_AUDIENCES")
+
 az deployment group create \
   --resource-group "$RESOURCE_GROUP" \
   --name "$DEPLOYMENT_NAME" \
   --template-file "$TEMPLATE" \
-  --parameters \
-    location="$LOCATION" \
-    apiLocation="$API_LOCATION" \
-    namePrefix="$NAME_PREFIX" \
-    entraTenantId="$ENTRA_TENANT_ID" \
-    entraClientId="$ENTRA_CLIENT_ID" \
-    customDomain="$CUSTOM_DOMAIN" \
-    swaLocation="$SWA_LOCATION" \
-    bindCustomDomain="$BIND_CUSTOM_DOMAIN" \
-    appServiceSku="$APP_SERVICE_SKU" \
+  --parameters "${PARAMS[@]}" \
   --output none
 
 # Output names match infra/main.bicep.

@@ -11,7 +11,11 @@ import time
 from collections import deque
 from typing import Callable, Deque, Dict, Optional
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request
+
+from app.auth.dependencies import get_current_identity
+from app.auth.identity import Identity
+from app.config import get_settings
 
 DEFAULT_LIMIT = 10
 DEFAULT_WINDOW_SECONDS = 60.0
@@ -77,3 +81,41 @@ def make_rate_limit_dependency(limiter: SlidingWindowRateLimiter):
 
 default_limiter = SlidingWindowRateLimiter()
 rate_limit = make_rate_limit_dependency(default_limiter)
+
+
+def make_identity_rate_limit_dependency(get_limiter: Callable[[], SlidingWindowRateLimiter]):
+    """Build a FastAPI dependency that rate-limits per authenticated oid.
+
+    Returns the Identity so routes do not authenticate twice.
+    """
+
+    async def dependency(identity: Identity = Depends(get_current_identity)) -> Identity:
+        retry_after = get_limiter().check(identity.oid)
+        if retry_after is not None:
+            raise HTTPException(
+                status_code=429,
+                detail="Too many requests",
+                headers={"Retry-After": str(max(1, retry_after))},
+            )
+        return identity
+
+    return dependency
+
+
+_onboarding_limiter: Optional[SlidingWindowRateLimiter] = None
+_onboarding_lock = threading.Lock()
+
+
+def get_onboarding_limiter() -> SlidingWindowRateLimiter:
+    global _onboarding_limiter
+    with _onboarding_lock:
+        if _onboarding_limiter is None:
+            s = get_settings()
+            _onboarding_limiter = SlidingWindowRateLimiter(
+                limit=s.onboarding_rate_limit,
+                window_seconds=s.onboarding_rate_window_seconds,
+            )
+        return _onboarding_limiter
+
+
+onboarding_rate_limit = make_identity_rate_limit_dependency(get_onboarding_limiter)

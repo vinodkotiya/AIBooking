@@ -22,6 +22,28 @@ class Settings(BaseSettings):
     entra_tenant_id: str = ""
     entra_client_id: str = ""
 
+    # Token validation overrides (comma-separated where plural). Empty means derive
+    # from ENTRA_TENANT_ID / ENTRA_CLIENT_ID (workforce defaults).
+    auth_issuers: str = ""
+    auth_jwks_url: str = ""
+    auth_audiences: str = ""
+
+    # Onboarding rate limit (per oid)
+    onboarding_rate_limit: int = 5
+    onboarding_rate_window_seconds: int = 60
+
+    @staticmethod
+    def _split(value: str) -> list[str]:
+        return [i for i in (p.strip() for p in value.split(",")) if i]
+
+    @property
+    def issuer_list(self) -> list[str]:
+        return self._split(self.auth_issuers)
+
+    @property
+    def audience_list(self) -> list[str]:
+        return self._split(self.auth_audiences)
+
     @property
     def frontend_origin_list(self) -> list[str]:
         items = [o.strip() for o in self.frontend_origins.split(",")]

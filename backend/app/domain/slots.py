@@ -92,8 +92,17 @@ def compute_slots(
         cand = start_utc
         while cand + duration <= end_utc:
             occ_end = cand + occupied
+            local_start = cand.astimezone(tz)
+            local_end = (cand + duration).astimezone(tz)
+            in_window = (
+                local_start.date() == local_date
+                and local_end.date() == local_date
+                and local_start.time() >= w_start
+                and local_end.time() <= w_end
+            )
             if (
-                cand >= now
+                in_window
+                and cand >= now
                 and not any(b_s < occ_end and b_e > cand for b_s, b_e in blocked)
                 and not any(l_s < occ_end and l_e > cand for l_s, l_e in live)
             ):

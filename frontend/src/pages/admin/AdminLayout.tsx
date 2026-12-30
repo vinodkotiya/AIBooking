@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useMsal } from "@azure/msal-react";
 import { apiRequest } from "../../api/client";
+import { useMe } from "../../auth/AdminBootstrap";
 
 interface TenantInfo {
   name?: string;
@@ -13,6 +14,7 @@ export const ADMIN_NAV_LINKS: { to: string; label: string }[] = [
   { to: "/admin/providers", label: "Providers" },
   { to: "/admin/availability", label: "Availability" },
   { to: "/admin/bookings", label: "Bookings" },
+  { to: "/admin/profile", label: "Profile" },
 ];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -22,9 +24,13 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function AdminLayout() {
   const { instance } = useMsal();
-  const [tenant, setTenant] = useState<TenantInfo | null>(null);
+  const me = useMe();
+  const [fetched, setFetched] = useState<TenantInfo | null>(null);
+  const tenant: TenantInfo | null = me?.tenant ?? fetched;
+  const setTenant = setFetched;
 
   useEffect(() => {
+    if (me?.tenant) return;
     const controller = new AbortController();
     apiRequest<TenantInfo>("/admin/tenant", { signal: controller.signal })
       .then(setTenant)
@@ -32,7 +38,7 @@ export default function AdminLayout() {
         /* timezone display is optional; errors (401) are handled by the client */
       });
     return () => controller.abort();
-  }, []);
+  }, [me]);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -44,7 +50,7 @@ export default function AdminLayout() {
           <button
             type="button"
             className="min-h-[44px] min-w-[44px] rounded border px-3 text-sm"
-            onClick={() => void instance.logoutRedirect()}
+            onClick={() => void instance.logoutRedirect({ postLogoutRedirectUri: window.location.origin })}
           >
             Sign out
           </button>

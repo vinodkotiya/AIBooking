@@ -54,7 +54,10 @@ async def update_tenant(
         doc = await _read(repos, admin)
         etag = doc.get("_etag")
         body = {k: v for k, v in doc.items() if k != "_etag"}
-        body["timezone"] = payload.timezone
+        if payload.name is not None:
+            body["name"] = payload.name
+        if payload.timezone is not None:
+            body["timezone"] = payload.timezone
         try:
             saved = await repos.tenants.replace_item(
                 tid, body, etag=etag, match_condition=MatchConditions.IfNotModified

@@ -62,3 +62,34 @@ def test_timezone_validation(tz: str):
     else:
         assert resp.status_code == 422
         assert stored == INITIAL_TZ
+
+
+def test_update_name_only_strips_and_keeps_slug_and_timezone():
+    """**Validates: Requirements 8.6, 11.5, 11.6**"""
+    client = _make_client()
+    resp = client.put(
+        "/api/admin/tenant", json={"name": "  New Name  ", "tenant_slug": "hacked", "slug": "x"}
+    )
+    assert resp.status_code == 200
+    body = client.get("/api/admin/tenant").json()
+    assert body["name"] == "New Name"
+    assert body["tenant_slug"] == "t"
+    assert body["timezone"] == INITIAL_TZ
+
+
+def test_update_name_and_timezone_together():
+    """**Validates: Requirements 11.5, 14.2**"""
+    client = _make_client()
+    resp = client.put("/api/admin/tenant", json={"name": "Salon", "timezone": "Asia/Tokyo"})
+    assert resp.status_code == 200
+    assert resp.json()["name"] == "Salon"
+    assert resp.json()["timezone"] == "Asia/Tokyo"
+
+
+def test_update_rejects_bad_name_or_empty_body():
+    """**Validates: Requirements 11.7**"""
+    client = _make_client()
+    for payload in ({}, {"name": ""}, {"name": "   "}, {"name": "x" * 101}, {"name": "ok", "timezone": "Nope/Zone"}):
+        assert client.put("/api/admin/tenant", json=payload).status_code == 422
+    assert client.put("/api/admin/tenant", json={"name": "x" * 100}).status_code == 200
+    assert client.get("/api/admin/tenant").json()["name"] == "x" * 100

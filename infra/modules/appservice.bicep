@@ -29,6 +29,15 @@ param entraTenantId string
 @description('Microsoft Entra client id (audience) used to validate tokens.')
 param entraClientId string
 
+@description('Optional comma-separated list of accepted token issuers (AUTH_ISSUERS).')
+param authIssuers string = ''
+
+@description('Optional JWKS URL used to validate token signatures (AUTH_JWKS_URL).')
+param authJwksUrl string = ''
+
+@description('Optional comma-separated list of accepted token audiences (AUTH_AUDIENCES).')
+param authAudiences string = ''
+
 // Free/Shared tiers do not support Always On.
 var alwaysOnSupported = !contains(['F1', 'FREE', 'D1', 'SHARED'], toUpper(sku))
 
@@ -66,6 +75,9 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'FRONTEND_ORIGINS', value: frontendOrigins }
         { name: 'ENTRA_TENANT_ID', value: entraTenantId }
         { name: 'ENTRA_CLIENT_ID', value: entraClientId }
+        { name: 'AUTH_ISSUERS', value: authIssuers }
+        { name: 'AUTH_JWKS_URL', value: authJwksUrl }
+        { name: 'AUTH_AUDIENCES', value: authAudiences }
         { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: 'true' }
       ]
     }

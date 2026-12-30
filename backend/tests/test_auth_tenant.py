@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from hypothesis import HealthCheck, given, settings, strategies as st
 
-from app.auth.dependencies import get_current_admin
+from app.auth.dependencies import get_current_admin, get_current_identity
 from tests.conftest import make_repos
 from tests.seed import seed_user
 
@@ -70,7 +70,8 @@ async def _resolve(users, claims):
         await seed_user(repos, u["tenant_id"], u["email"], u["oid"])
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials="tok")
     try:
-        ctx = await get_current_admin(creds=creds, repos=repos, validator=StubValidator(claims))
+        identity = await get_current_identity(creds=creds, validator=StubValidator(claims))
+        ctx = await get_current_admin(identity=identity, repos=repos)
         return ctx.tenant_id, None
     except HTTPException as e:
         return None, e.status_code
@@ -92,7 +93,10 @@ def test_property_14_tenant_derives_from_user_record_only(scn):
 
     expected = _expected(users, claim_oid, claim_email)
     for tenant_id, status in results:
-        if expected is None:
+        if claim_oid is None or claim_email is None:
+            # identity needs both oid and email (requirements 3.7, 3.8)
+            assert (tenant_id, status) == (None, 401)
+        elif expected is None:
             assert (tenant_id, status) == (None, 403)
         else:
             assert (tenant_id, status) == (expected["tenant_id"], None)

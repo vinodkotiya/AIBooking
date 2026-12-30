@@ -22,6 +22,9 @@ param(
     [string] $ApiLocation,
     [string] $SwaLocation = 'eastus2',
     [string] $AppServiceSku = 'B1',
+    [string] $AuthIssuers = '',
+    [string] $AuthJwksUrl = '',
+    [string] $AuthAudiences = '',
     [switch] $BindCustomDomain
 )
 
@@ -69,6 +72,10 @@ $parameters = @(
     "bindCustomDomain=$bind"
     "appServiceSku=$AppServiceSku"
 )
+# Optional external-IdP auth settings: passed only when supplied.
+if ($AuthIssuers)   { $parameters += "authIssuers=$AuthIssuers" }
+if ($AuthJwksUrl)   { $parameters += "authJwksUrl=$AuthJwksUrl" }
+if ($AuthAudiences) { $parameters += "authAudiences=$AuthAudiences" }
 
 if ($WhatIfPreference) {
     Write-Host 'WhatIf: running deployment what-if; nothing will be changed.'

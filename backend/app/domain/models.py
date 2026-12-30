@@ -121,12 +121,21 @@ class Tenant(_Document):
 
 
 class TenantUpdateIn(_Request):
-    timezone: str
+    """Optional name and/or timezone; at least one required. Slug is never accepted."""
+
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
+    timezone: str | None = None
 
     @field_validator("timezone")
     @classmethod
-    def _tz(cls, v: str) -> str:
-        return rules.validate_timezone(v)
+    def _tz(cls, v: str | None) -> str | None:
+        return None if v is None else rules.validate_timezone(v)
+
+    @model_validator(mode="after")
+    def _at_least_one(self):
+        if self.name is None and self.timezone is None:
+            raise ValueError("at least one of name or timezone is required")
+        return self
 
 
 class UserRecord(_Document):

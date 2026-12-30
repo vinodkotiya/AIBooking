@@ -41,6 +41,37 @@ describe("admin auth", () => {
   });
 });
 
+describe("401 retry", () => {
+  it("retries once with a forced refresh and succeeds", async () => {
+    const getToken = vi.fn(async (force?: boolean) => (force ? "fresh" : "old"));
+    const onUnauthorized = vi.fn();
+    setAuthHandlers({ getToken, onUnauthorized });
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 401 }))
+      .mockResolvedValueOnce(new Response("{\"ok\":1}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await expect(apiRequest("/me")).resolves.toEqual({ ok: 1 });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(f.mock.calls[1][1].headers.Authorization).toBe("Bearer fresh");
+    expect(getToken).toHaveBeenLastCalledWith(true);
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it("signs out after a second 401 and skips retry for caller tokens", async () => {
+    const onUnauthorized = vi.fn();
+    setAuthHandlers({ getToken: async () => "t", onUnauthorized });
+    mockFetch(401, {});
+    await expect(apiRequest("/api/onboarding", { method: "POST" })).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+
+    mockFetch(401, {});
+    await expect(apiRequest("/me", { token: "x" })).rejects.toBeInstanceOf(UnauthorizedError);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("apiRequest", () => {
   it("returns parsed JSON on success", async () => {
     mockFetch(200, { ok: true });

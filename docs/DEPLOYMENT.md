@@ -124,6 +124,8 @@ Static Web Apps issues and renews a free managed TLS certificate once the custom
 
 ## 5. Entra redirect URI and API URL
 
+> **Workforce-only SSO (legacy).** This section describes redirect URIs for a workforce (single organization) app registration. Public self-service sign-in (any Gmail or other email address, tenant created on first sign-in) uses a Microsoft Entra External ID external tenant instead. Follow [section 10](#10-external-id-sign-in-setup) for that setup; its app registration and redirect URIs replace the ones below.
+
 Add `https://booking.onekarma.ai` as a redirect URI under the app registration's Single-page application platform (Portal: Entra ID > App registrations > your app > Authentication). Add the Static Web App default hostname too if you want to sign in there.
 
 ```bash
@@ -140,7 +142,7 @@ API URL options for the frontend:
 
 ## 6. Seed the first tenant and user
 
-There is no signup yet: the landing page buttons are placeholders. The first tenant and admin user must be created by script. A tenant needs a slug (`^[a-z0-9]+(-[a-z0-9]+)*$`), a name, and an IANA timezone. The user needs the admin's email and optionally the Entra object id (`oid`). Admin sign-in matches by `oid` first, then by email, so you can seed with email only and the `oid` can be added later.
+**Seeding is optional.** With External ID sign-in configured ([section 10](#10-external-id-sign-in-setup)), a tenant and admin user are created automatically the first time someone signs in and completes onboarding. Use this script only to pre-create a tenant (for example for a known customer or for local development without External ID). A tenant needs a slug (`^[a-z0-9]+(-[a-z0-9]+)*$`), a name, and an IANA timezone. The user needs the admin's email and optionally the Entra object id (`oid`). Admin sign-in matches by `oid` first, then by email, so you can seed with email only and the `oid` can be added later.
 
 Cosmos local auth is disabled, so your own identity needs data-plane access. Grant it once:
 
@@ -181,7 +183,7 @@ asyncio.run(main())
 
 `create_tenant` raises `SlugTaken` and `create_user` raises `UserExists` on duplicates and leaves nothing behind. Find your `oid` with `az ad signed-in-user show --query id -o tsv` (or the user's object id in Entra).
 
-SSO is configured later: once the SPA redirect URI is in place (step 5) and the user signs in with the same email or `oid`, the admin pages work. No further Azure change is needed for this.
+Once sign-in is configured (section 10) and the seeded user signs in with the same email or `oid`, the admin pages work. No further Azure change is needed for this.
 
 ## 7. Verify
 
@@ -262,3 +264,164 @@ Note: GitHub repositories may present an immutable-ID subject format, `repo:<own
 5. The emulator uses a self-signed certificate. Trust it (export from the emulator and add it to your trust store or set `SSL_CERT_FILE`) or the Python client will reject the connection.
 
 Backend tests do not need the emulator: they use an in-memory `Fake_Container`. Run `pytest` in `backend/`.
+
+## 10. External ID sign-in setup
+
+This enables self-service sign-up and sign-in with an email one-time passcode (no password, no social providers) through a Microsoft Entra External ID external tenant. Anyone with an email address (Gmail included) can sign in, and a booking tenant is created for them on first sign-in. The backend validates the resulting access tokens using the issuer, JWKS URL, and audiences configured below.
+
+### 10.1 Create the external tenant
+
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com).
+2. Go to **Entra ID > Overview > Manage tenants > Create**.
+3. Select **External** and continue. Enter a tenant name, a domain name (this is the `<subdomain>` in `<subdomain>.ciamlogin.com`), and a location. Create it.
+4. Switch to the new tenant (Manage tenants > select it > Switch). Copy its **Tenant ID** from Overview.
+
+### 10.2 Register the application (single tenant)
+
+In the external tenant: **Entra ID > App registrations > New registration**.
+
+1. Name: `booking`. Supported account types: **Accounts in this organizational directory only (single tenant)**.
+2. Leave the redirect URI empty and register. Copy the **Application (client) ID**.
+3. **Authentication > Add a platform > Single-page application**. Add these redirect URIs:
+   - `https://booking.onekarma.ai`
+   - `https://booking.onekarma.ai/admin`
+   - `http://localhost:5173`
+   - `http://localhost:5173/admin`
+
+   Leave implicit grant boxes unchecked. Save.
+
+### 10.3 Expose an API
+
+1. **Expose an API**. Next to **Application ID URI** select **Add** and accept the default `api://<client-id>`. Save.
+2. **Add a scope**: name `access_as_user`, who can consent **Admins and users**, display name and description such as "Access the booking API as the signed-in user", state **Enabled**.
+
+### 10.4 Access token version 2 and the email claim
+
+1. **Manifest**. In the new Microsoft Graph app manifest editor set `requestedAccessTokenVersion` to `2` under `api`. In the legacy (AAD Graph) manifest set `accessTokenAcceptedVersion` to `2`. Save.
+2. **Token configuration > Add optional claim > Access** token type > check **email**. Accept the prompt to add the Microsoft Graph `email` permission if shown.
+
+### 10.5 API permissions and admin consent
+
+1. **API permissions > Add a permission > My APIs > booking** > Delegated permissions > `access_as_user`.
+2. **Add a permission > Microsoft Graph > Delegated permissions**: `openid`, `offline_access`, `email`, `profile`.
+3. Select **Grant admin consent for `<tenant>`** and confirm. All rows should show "Granted".
+
+### 10.6 User flow
+
+1. **External Identities > User flows > New user flow**.
+2. Name it (for example `signup-signin`), type **Sign up and sign in**.
+3. Identity providers: select **Email one-time passcode** only. Do not enable **Email with password** or any social provider.
+4. User attributes: collect **Display Name**.
+5. Create the flow, open it, choose **Applications > Add application**, and select `booking`.
+
+### 10.7 Read the issuer and JWKS URL
+
+Open this URL in a browser (replace the placeholders):
+
+```
+https://<subdomain>.ciamlogin.com/<tenant-id>/v2.0/.well-known/openid-configuration
+```
+
+Copy two values from the JSON:
+
+- `issuer`: this is `AUTH_ISSUERS`. The issuer host uses the tenant id, not the subdomain.
+- `jwks_uri`: this is `AUTH_JWKS_URL`.
+
+### 10.8 Filled-in example for this deployment
+
+| Item | Value |
+|---|---|
+| Tenant ID | `0e2497fb-2b38-4816-b9fc-16ca10faaa96` |
+| Subdomain | `onekarma` |
+| Client ID | `ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0` |
+| Authority (`VITE_ENTRA_AUTHORITY`) | `https://onekarma.ciamlogin.com/0e2497fb-2b38-4816-b9fc-16ca10faaa96` |
+| Issuer (`AUTH_ISSUERS`) | `https://0e2497fb-2b38-4816-b9fc-16ca10faaa96.ciamlogin.com/0e2497fb-2b38-4816-b9fc-16ca10faaa96/v2.0` |
+| JWKS URL (`AUTH_JWKS_URL`) | `https://onekarma.ciamlogin.com/0e2497fb-2b38-4816-b9fc-16ca10faaa96/discovery/v2.0/keys` |
+| Audiences (`AUTH_AUDIENCES`) | `ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0,api://ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0` |
+| API scope (`VITE_ENTRA_API_SCOPE`) | `api://ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0/access_as_user` |
+
+### 10.9 GitHub variables (frontend build)
+
+Settings > Secrets and variables > Actions > Variables. These replace the workforce values from section 8.
+
+| Name | Value |
+|---|---|
+| `VITE_ENTRA_AUTHORITY` | `https://<subdomain>.ciamlogin.com/<tenant-id>` |
+| `VITE_ENTRA_CLIENT_ID` | `<client-id>` |
+| `VITE_ENTRA_TENANT_ID` | `<tenant-id>` |
+| `VITE_ENTRA_API_SCOPE` | `api://<client-id>/access_as_user` |
+
+### 10.10 App Service settings (backend)
+
+| Setting | Value |
+|---|---|
+| `AUTH_ISSUERS` | The `issuer` from 10.7. Comma-separated for several. |
+| `AUTH_JWKS_URL` | The `jwks_uri` from 10.7. |
+| `AUTH_AUDIENCES` | `<client-id>,api://<client-id>` |
+| `ONBOARDING_RATE_LIMIT` | Max onboarding requests per user per window (default `5`). |
+| `ONBOARDING_RATE_WINDOW_SECONDS` | Window length in seconds (default `60`). |
+| `ENTRA_CLIENT_ID` / `ENTRA_TENANT_ID` | The external tenant's client id and tenant id. |
+
+Set them with the portal (App Service > Environment variables) or the CLI:
+
+```bash
+az webapp config appsettings set -g rg-booking -n <webAppName> --settings \
+  AUTH_ISSUERS="https://<tenant-id>.ciamlogin.com/<tenant-id>/v2.0" \
+  AUTH_JWKS_URL="https://<subdomain>.ciamlogin.com/<tenant-id>/discovery/v2.0/keys" \
+  AUTH_AUDIENCES="<client-id>,api://<client-id>" \
+  ONBOARDING_RATE_LIMIT=5 ONBOARDING_RATE_WINDOW_SECONDS=60 \
+  ENTRA_CLIENT_ID=<client-id> ENTRA_TENANT_ID=<tenant-id>
+```
+
+Alternatively pass the auth values through the deploy script so they are applied by the template (added by task 9.4):
+
+| Bicep parameter | Bash flag | PowerShell flag |
+|---|---|---|
+| `authIssuers` | `--auth-issuers` | `-AuthIssuers` |
+| `authJwksUrl` | `--auth-jwks-url` | `-AuthJwksUrl` |
+| `authAudiences` | `--auth-audiences` | `-AuthAudiences` |
+
+```bash
+scripts/deploy.sh <same arguments as step 3> \
+  --auth-issuers "https://<tenant-id>.ciamlogin.com/<tenant-id>/v2.0" \
+  --auth-jwks-url "https://<subdomain>.ciamlogin.com/<tenant-id>/discovery/v2.0/keys" \
+  --auth-audiences "<client-id>,api://<client-id>"
+```
+```powershell
+./scripts/deploy.ps1 <same arguments as step 3> `
+  -AuthIssuers "https://<tenant-id>.ciamlogin.com/<tenant-id>/v2.0" `
+  -AuthJwksUrl "https://<subdomain>.ciamlogin.com/<tenant-id>/discovery/v2.0/keys" `
+  -AuthAudiences "<client-id>,api://<client-id>"
+```
+
+When these values are empty the backend falls back to the workforce defaults derived from `ENTRA_TENANT_ID` and `ENTRA_CLIENT_ID`.
+
+### 10.11 Redeploy
+
+Changed variables and settings only take effect after a new build and restart:
+
+1. Re-run the GitHub Actions workflow (push to `main`, or Actions > Deploy > Re-run all jobs) so the frontend is rebuilt with the new `VITE_ENTRA_*` values and the backend is redeployed.
+2. If you changed only App Service settings, restart the app: `az webapp restart -g rg-booking -n <webAppName>`.
+
+### 10.12 Verify
+
+1. Open `https://booking.onekarma.ai` and choose sign in.
+2. Enter a Gmail address, request the one-time passcode, and enter the code from the email.
+3. On first sign-in the onboarding page appears. Complete it and confirm you land on the admin pages with a new tenant.
+4. Sign out and in again with the same address. You should go straight to the admin pages.
+
+### 10.13 Troubleshooting 401 responses
+
+1. In the browser dev tools Network tab, copy the `Authorization: Bearer <token>` value of a failing API call (without the word `Bearer`).
+2. Paste it into [jwt.ms](https://jwt.ms) to decode it. The token is decoded in your browser. Only do this with your own test tokens.
+3. Check these claims:
+
+   | Claim | Expected |
+   |---|---|
+   | `iss` | Exactly one of the `AUTH_ISSUERS` values. If it is `https://sts.windows.net/...`, the token is v1: redo 10.4 step 1. |
+   | `aud` | One of the `AUTH_AUDIENCES` values (`<client-id>` or `api://<client-id>`). |
+   | `email` | Present. If missing, redo 10.4 step 2. |
+   | `scp` | Contains `access_as_user`. |
+   | `exp` | Not in the past. |
+
+4. Fix the App Service setting or app registration that does not match, restart the app, and sign in again to get a fresh token.

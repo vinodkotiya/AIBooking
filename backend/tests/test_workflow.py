@@ -55,3 +55,5 @@ def test_frontend_build_env_api_base_url(wf):
     build = [s for s in steps if "npm run build" in str(s.get("run", ""))]
     assert build
     assert re.fullmatch(r"\$\{\{\s*vars\.API_BASE_URL\s*\}\}", build[0]["env"]["VITE_API_BASE_URL"])
+    for name in ("VITE_ENTRA_AUTHORITY", "VITE_ENTRA_API_SCOPE"):
+        assert re.fullmatch(r"\$\{\{\s*vars\.[A-Z_]+\s*\}\}", build[0]["env"][name])
