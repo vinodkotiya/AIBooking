@@ -280,6 +280,8 @@ This enables self-service sign-up and sign-in with an email one-time passcode (n
 
 In the external tenant: **Entra ID > App registrations > New registration**.
 
+> **Warning:** create the app registration while switched to the external tenant. Check the current directory in **Settings > Directories**. An app created in the workforce/Default Directory does not appear in the user flow's **Applications** list, and sign-up is not offered.
+
 1. Name: `booking`. Supported account types: **Accounts in this organizational directory only (single tenant)**.
 2. Leave the redirect URI empty and register. Copy the **Application (client) ID**.
 3. **Authentication > Add a platform > Single-page application**. Add these redirect URIs:
@@ -333,12 +335,12 @@ Copy two values from the JSON:
 |---|---|
 | Tenant ID | `0e2497fb-2b38-4816-b9fc-16ca10faaa96` |
 | Subdomain | `onekarma` |
-| Client ID | `ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0` |
+| Client ID | `11109ae8-86b3-4e9f-b50b-e2f4d1f1aa9b` |
 | Authority (`VITE_ENTRA_AUTHORITY`) | `https://onekarma.ciamlogin.com/0e2497fb-2b38-4816-b9fc-16ca10faaa96` |
 | Issuer (`AUTH_ISSUERS`) | `https://0e2497fb-2b38-4816-b9fc-16ca10faaa96.ciamlogin.com/0e2497fb-2b38-4816-b9fc-16ca10faaa96/v2.0` |
 | JWKS URL (`AUTH_JWKS_URL`) | `https://onekarma.ciamlogin.com/0e2497fb-2b38-4816-b9fc-16ca10faaa96/discovery/v2.0/keys` |
-| Audiences (`AUTH_AUDIENCES`) | `ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0,api://ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0` |
-| API scope (`VITE_ENTRA_API_SCOPE`) | `api://ed3fcbb8-d8a1-4d20-afae-cf7f2f49f7c0/access_as_user` |
+| Audiences (`AUTH_AUDIENCES`) | `11109ae8-86b3-4e9f-b50b-e2f4d1f1aa9b,api://11109ae8-86b3-4e9f-b50b-e2f4d1f1aa9b` |
+| API scope (`VITE_ENTRA_API_SCOPE`) | `api://11109ae8-86b3-4e9f-b50b-e2f4d1f1aa9b/access_as_user` |
 
 ### 10.9 GitHub variables (frontend build)
 
