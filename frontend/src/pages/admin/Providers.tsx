@@ -1,23 +1,41 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import {
-  createProvider,
-  deleteProvider,
-  listProviders,
-  updateProvider,
-} from "../../api/adminProviders";
+import { Link } from "react-router-dom";
+import { createProvider, listProviders } from "../../api/adminProviders";
 import type { Provider } from "../../api/adminProviders";
-import { ConflictError, ValidationError } from "../../api/client";
+import { ValidationError } from "../../api/client";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { LoadingState } from "@/components/LoadingState";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { lower, pluralize } from "@/lib/providerLabel";
+import { useProviderLabel } from "@/lib/useProviderLabel";
 
-export const PROVIDER_IN_USE_MESSAGE = "Provider is in use by a service";
+function initials(name: string): string {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]!.toUpperCase())
+      .join("") || "?"
+  );
+}
 
 export default function Providers() {
+  const label = useProviderLabel();
   const [providers, setProviders] = useState<Provider[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [buffer, setBuffer] = useState("0");
   const [nameError, setNameError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -37,21 +55,6 @@ export default function Providers() {
     void load();
   }, [load]);
 
-  function resetForm() {
-    setEditingId(null);
-    setName("");
-    setImageUrl("");
-    setNameError(null);
-  }
-
-  function startEdit(p: Provider) {
-    setEditingId(p.id);
-    setName(p.name);
-    setImageUrl(p.image_url ?? "");
-    setNameError(null);
-    setError(null);
-  }
-
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
@@ -61,13 +64,20 @@ export default function Providers() {
     setBusy(true);
     setNameError(null);
     setError(null);
-    const input = { name: name.trim(), image_url: imageUrl.trim() || null };
     try {
-      if (editingId) await updateProvider(editingId, input);
-      else await createProvider(input);
-      resetForm();
+      await createProvider({
+        name: name.trim(),
+        description: description.trim(),
+        image_url: imageUrl.trim() || null,
+        buffer_minutes: Number(buffer) || 0,
+      });
+      setName("");
+      setDescription("");
+      setImageUrl("");
+      setBuffer("0");
       await load();
     } catch (err) {
+      // Keep the entered values so the admin can retry.
       if (err instanceof ValidationError) {
         setNameError(err.fieldErrors.name ?? "Invalid provider details");
       } else {
@@ -78,110 +88,118 @@ export default function Providers() {
     }
   }
 
-  async function onDelete(p: Provider) {
-    setBusy(true);
-    setError(null);
-    try {
-      await deleteProvider(p.id);
-      if (editingId === p.id) resetForm();
-      await load();
-    } catch (err) {
-      setError(err instanceof ConflictError ? PROVIDER_IN_USE_MESSAGE : "Could not delete provider.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const btn =
-    "min-h-[44px] min-w-[44px] rounded-md px-4 py-2 text-sm font-medium disabled:opacity-50";
-
   return (
-    <div className="mx-auto w-full max-w-screen-sm space-y-4 overflow-x-hidden p-4">
-      <h1 className="text-xl font-semibold">Providers</h1>
+    <div className="w-full min-w-0 space-y-4 overflow-x-hidden p-2 md:p-4">
+      <h1 className="text-xl font-semibold">{pluralize(label)}</h1>
+      {error && <ErrorAlert message={error} />}
 
-      {error && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {error}
-        </p>
-      )}
-
-      <form onSubmit={onSubmit} className="space-y-3 rounded-md border p-3" noValidate>
-        <h2 className="font-medium">{editingId ? "Edit provider" : "Add provider"}</h2>
-        <div>
-          <label htmlFor="provider-name" className="block text-sm">
-            Name
-          </label>
-          <input
-            id="provider-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={nameError ? true : undefined}
-            className="min-h-[44px] w-full rounded-md border px-3"
-          />
-          {nameError && (
-            <p role="alert" className="text-sm text-red-700">
-              {nameError}
-            </p>
+      <div className="grid gap-4 md:grid-cols-[1fr_20rem] md:items-start">
+        <div className="order-2 md:order-1">
+          {loading ? (
+            <LoadingState />
+          ) : providers.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No {lower(pluralize(label))} yet.</p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {providers.map((p) => {
+                const count = p.service_count ?? 0;
+                const bookingCount = p.booking_count ?? 0;
+                return (
+                  <li key={p.id}>
+                    <Card className="h-full py-4">
+                      <CardContent className="flex flex-wrap items-center gap-3 px-4">
+                        <Avatar className="size-12">
+                          {p.image_url && <AvatarImage src={p.image_url} alt="" />}
+                          <AvatarFallback aria-hidden="true">{initials(p.name)}</AvatarFallback>
+                        </Avatar>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-medium">{p.name}</p>
+                          {(p.contact_email || p.contact_phone) && (
+                            <p className="break-words text-xs text-muted-foreground">
+                              {[p.contact_email, p.contact_phone].filter(Boolean).join(" · ")}
+                            </p>
+                          )}
+                          <p className="text-sm text-muted-foreground">
+                            {count} {count === 1 ? "service" : "services"}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {bookingCount} {bookingCount === 1 ? "booking" : "bookings"}
+                          </p>
+                        </div>
+                        <Badge variant={p.active ? "default" : "secondary"}>
+                          {p.active ? "Active" : "Inactive"}
+                        </Badge>
+                        <Button asChild variant="outline" className="min-h-11 min-w-11">
+                          <Link to={`/admin/providers/${p.id}`} aria-label={`Open ${p.name}`}>
+                            Open
+                          </Link>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
-        <div>
-          <label htmlFor="provider-image" className="block text-sm">
-            Image URL (optional)
-          </label>
-          <input
-            id="provider-image"
-            value={imageUrl}
-            onChange={(e) => setImageUrl(e.target.value)}
-            className="min-h-[44px] w-full rounded-md border px-3"
-          />
-        </div>
-        <div className="flex gap-2">
-          <button type="submit" disabled={busy} className={`${btn} bg-blue-600 text-white`}>
-            {editingId ? "Save" : "Add"}
-          </button>
-          {editingId && (
-            <button type="button" onClick={resetForm} className={`${btn} border`}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
 
-      {loading ? (
-        <p role="status">Loading…</p>
-      ) : providers.length === 0 ? (
-        <p className="text-sm text-gray-600">No providers yet.</p>
-      ) : (
-        <ul className="space-y-2">
-          {providers.map((p) => (
-            <li
-              key={p.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
-            >
-              <span className="min-w-0 break-words font-medium">{p.name}</span>
-              <span className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => startEdit(p)}
-                  aria-label={`Edit ${p.name}`}
-                  className={`${btn} border`}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void onDelete(p)}
-                  disabled={busy}
-                  aria-label={`Delete ${p.name}`}
-                  className={`${btn} border border-red-600 text-red-700`}
-                >
-                  Delete
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+        <Card className="order-1 md:order-2">
+          <CardHeader>
+            <CardTitle>New {lower(label)}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={onSubmit} className="space-y-3" noValidate>
+              <div className="space-y-1">
+                <Label htmlFor="provider-name">Name</Label>
+                <Input
+                  id="provider-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={nameError ? true : undefined}
+                  className="min-h-11"
+                />
+                {nameError && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {nameError}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="provider-description">Description</Label>
+                <Textarea
+                  id="provider-description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="min-h-11"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="provider-image">Image URL (optional)</Label>
+                <Input
+                  id="provider-image"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className="min-h-11"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="provider-buffer">Buffer (minutes)</Label>
+                <Input
+                  id="provider-buffer"
+                  type="number"
+                  min={0}
+                  value={buffer}
+                  onChange={(e) => setBuffer(e.target.value)}
+                  className="min-h-11"
+                />
+              </div>
+              <Button type="submit" disabled={busy} className="min-h-11 min-w-11">
+                Add {lower(label)}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -31,6 +31,10 @@ def serialize_tenant(tenant: dict) -> dict:
         "name": tenant.get("name"),
         "tenant_slug": tenant.get("tenant_slug"),
         "timezone": tenant.get("timezone"),
+        "currency": tenant.get("currency") or "CAD",
+        "theme": tenant.get("theme") or "neutral",
+        "provider_label": tenant.get("provider_label") or "Provider",
+        "logo_url": tenant.get("logo_url") or None,
     }
 
 

@@ -41,29 +41,24 @@ days = st.dates(min_value=date(2024, 1, 1), max_value=date(2024, 12, 31))
     block=windows,
     duration=st.sampled_from([15, 30, 45, 60]),
     buffer=st.sampled_from([0, 15, 30]),
-    via_provider=st.booleans(),
 )
-def test_blocked_period_round_trip(tz_name, day, window, block, duration, buffer, via_provider):
+
+def test_blocked_period_round_trip(tz_name, day, window, block, duration, buffer):
     """**Validates: Requirements 12.4, 12.5**"""
-    tenant_id, provider_id, service_id = ObjectId(), ObjectId(), ObjectId()
+    tenant_id, provider_id = ObjectId(), ObjectId()
     repos = make_repos()
     tenant = {"_id": tenant_id, "tenant_id": tenant_id, "timezone": tz_name}
     weekly = [{"weekday": day.weekday(), "start": _t(window[0]).isoformat(), "end": _t(window[1]).isoformat()}]
-    service = {
-        "_id": service_id, "tenant_id": tenant_id, "kind": "service", "active": True,
-        "buffer_minutes": buffer, "durations": [duration],
-        "provider_id": provider_id if via_provider else None,
-        "weekly_hours": [] if via_provider else weekly,
-    }
-
     async def seed():
-        await seed_service(
-            repos, tenant_id, _id=service_id, buffer_minutes=buffer, durations=[duration],
-            provider_id=service["provider_id"], weekly_hours=service["weekly_hours"],
+        await seed_provider(
+            repos, tenant_id, _id=provider_id, name="p", weekly_hours=weekly,
+            buffer_minutes=buffer,
         )
-        if via_provider:
-            await seed_provider(repos, tenant_id, _id=provider_id, name="p", weekly_hours=weekly)
 
+    provider = {
+        "_id": provider_id, "tenant_id": tenant_id, "buffer_minutes": buffer,
+        "weekly_hours": weekly,
+    }
     asyncio.run(seed())
     app = FastAPI()
     app.include_router(availability_router)
@@ -72,7 +67,7 @@ def test_blocked_period_round_trip(tz_name, day, window, block, duration, buffer
     client = TestClient(app)
 
     def slots() -> list[datetime]:
-        return asyncio.run(slots_for(repos, tenant, service, day, duration, NOW))
+        return asyncio.run(slots_for(repos, tenant, provider, day, duration, NOW))
 
     before = slots()
 
@@ -82,7 +77,7 @@ def test_blocked_period_round_trip(tz_name, day, window, block, duration, buffer
         "end_time": _t(block[1]).isoformat(),
         "type": "blocked",
     }
-    body["provider_id" if via_provider else "service_id"] = str(provider_id if via_provider else service_id)
+    body["provider_id"] = str(provider_id)
     resp = client.post("/api/admin/availability", json=body)
     assert resp.status_code == 201, resp.text
     entry_id = resp.json()["id"]

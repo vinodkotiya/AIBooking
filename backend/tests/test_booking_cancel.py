@@ -18,7 +18,7 @@ from app.db import get_repos
 from app.domain.slot_loader import slots_for
 from app.routers.admin_bookings import router
 from tests.conftest import make_repos
-from tests.seed import seed_booking, seed_service, seed_tenant
+from tests.seed import seed_booking, seed_provider, seed_service_v2, seed_tenant
 
 TENANT_A = ObjectId()
 TENANT_B = ObjectId()
@@ -31,25 +31,24 @@ WEEKLY = [{"weekday": d, "start": "09:00:00", "end": "17:00:00"} for d in range(
 
 
 async def _seed_service(repos, tenant_id, buffer_minutes):
-    return await seed_service(
-        repos,
-        tenant_id,
-        name="Consultation",
-        durations=[15, 30, 45, 60],
-        buffer_minutes=buffer_minutes,
-        weekly_hours=WEEKLY,
+    pid = await seed_provider(
+        repos, tenant_id, name="Pat", buffer_minutes=buffer_minutes, weekly_hours=WEEKLY
     )
+    sid = await seed_service_v2(repos, tenant_id, pid, name="Consultation")
+    return pid, sid
 
 
-async def _seed_booking(repos, tenant_id, service_id, start, duration, buffer_minutes, status):
+async def _seed_booking(repos, tenant_id, provider_id, service_id, start, duration, buffer_minutes, status):
     end = start + timedelta(minutes=duration)
     bid = await seed_booking(
         repos,
         tenant_id,
         service_id,
-        service_id,
+        provider_id,
         start,
         end,
+        provider_id=provider_id,
+        schema_version=2,
         status=status,
         buffer_end_datetime=end + timedelta(minutes=buffer_minutes),
         created_at=NOW,
@@ -82,12 +81,12 @@ def test_property_21_booking_cancellation(status, slot_index, duration, buffer_m
     async def seed():
         await seed_tenant(repos, "a", "UTC", tenant_id=TENANT_A, name="A")
         await seed_tenant(repos, "b", "UTC", tenant_id=TENANT_B, name="B")
-        sa = await _seed_service(repos, TENANT_A, buffer_minutes)
-        sb = await _seed_service(repos, TENANT_B, buffer_minutes)
-        live = await _seed_booking(repos, TENANT_A, sa, start, duration, buffer_minutes, status)
-        done = await _seed_booking(repos, TENANT_A, sa, start, duration, buffer_minutes, "cancelled")
-        foreign = await _seed_booking(repos, TENANT_B, sb, start, duration, buffer_minutes, status)
-        svc_a = await repos.scoped("services", TENANT_A, "service").get(sa)
+        pa, sa = await _seed_service(repos, TENANT_A, buffer_minutes)
+        pb, sb = await _seed_service(repos, TENANT_B, buffer_minutes)
+        live = await _seed_booking(repos, TENANT_A, pa, sa, start, duration, buffer_minutes, status)
+        done = await _seed_booking(repos, TENANT_A, pa, sa, start, duration, buffer_minutes, "cancelled")
+        foreign = await _seed_booking(repos, TENANT_B, pb, sb, start, duration, buffer_minutes, status)
+        svc_a = await repos.scoped("services", TENANT_A, "provider").get(pa)
         return svc_a, live, done, foreign
 
     svc_a, live, done, foreign = asyncio.run(seed())

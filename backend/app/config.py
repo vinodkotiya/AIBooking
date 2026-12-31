@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     onboarding_rate_limit: int = 5
     onboarding_rate_window_seconds: int = 60
 
+    # Azure Communication Services Email. Empty means email is off.
+    acs_email_connection_string: str = ""
+    acs_email_endpoint: str = ""
+    email_sender: str = ""
+
     @staticmethod
     def _split(value: str) -> list[str]:
         return [i for i in (p.strip() for p in value.split(",")) if i]

@@ -1,12 +1,30 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ValidationError, apiRequest } from "../../api/client";
+import { CURRENCY_OPTIONS, DEFAULT_CURRENCY } from "../../lib/currencies";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ErrorAlert } from "@/components/ErrorAlert";
+import { DEFAULT_PROVIDER_LABEL, pluralize, withArticle } from "@/lib/providerLabel";
+import { resetProviderLabelCache } from "@/lib/useProviderLabel";
+import { TenantScope, ThemePicker, resolveTenantTheme, type TenantTheme } from "@/theme";
 
 interface TenantDoc {
   id: string;
   name: string;
   tenant_slug: string;
   timezone: string;
+  currency?: string;
+  theme?: unknown;
+  provider_label?: string | null;
+  logo_url?: string | null;
+  notification_email?: string | null;
 }
+
+const LABEL_EXAMPLES = ["Consultant", "Massage therapist", "Psychic reader"];
 
 const PUBLIC_ORIGIN = "https://booking.onekarma.ai";
 
@@ -24,12 +42,19 @@ function timezoneOptions(): string[] {
   }
 }
 
-const inputClass = "min-h-[44px] w-full rounded border px-3 py-2";
+const selectClass =
+  "flex min-h-[44px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm";
 
 export default function ProfilePage() {
   const [tenant, setTenant] = useState<TenantDoc | null>(null);
   const [name, setName] = useState("");
   const [timezone, setTimezone] = useState("");
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
+  const [providerLabel, setProviderLabel] = useState(DEFAULT_PROVIDER_LABEL);
+  const [theme, setTheme] = useState<TenantTheme>("neutral");
+  const [logoUrl, setLogoUrl] = useState("");
+  const [notificationEmail, setNotificationEmail] = useState("");
+  const [logoFailed, setLogoFailed] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -44,6 +69,11 @@ export default function ProfilePage() {
         setTenant(t);
         setName(t.name ?? "");
         setTimezone(t.timezone ?? "");
+        setCurrency(t.currency ?? DEFAULT_CURRENCY);
+        setProviderLabel(t.provider_label?.trim() || DEFAULT_PROVIDER_LABEL);
+        setTheme(resolveTenantTheme(t.theme));
+        setLogoUrl(t.logo_url ?? "");
+        setNotificationEmail(t.notification_email ?? "");
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoadError("Could not load your profile.");
@@ -60,10 +90,14 @@ export default function ProfilePage() {
     try {
       const updated = await apiRequest<TenantDoc>("/admin/tenant", {
         method: "PUT",
-        body: { name, timezone },
+        body: { name, timezone, currency, theme, provider_label: providerLabel.trim(), logo_url: logoUrl.trim(),
+          notification_email: notificationEmail.trim(),
+        },
       });
       setTenant((prev) => ({ ...(prev as TenantDoc), ...updated }));
+      resetProviderLabelCache();
       setSaved(true);
+      toast.success("Saved");
     } catch (err) {
       if (err instanceof ValidationError) setFieldErrors(err.fieldErrors);
       setError("Could not save your changes. Please try again.");
@@ -72,62 +106,184 @@ export default function ProfilePage() {
     }
   }
 
-  if (loadError) return <p role="alert" className="p-2">{loadError}</p>;
+  if (loadError) return <ErrorAlert message={loadError} className="m-2" />;
   if (!tenant) return <p role="status" className="p-2">Loading…</p>;
 
   const link = `${publicOrigin()}/book/${tenant.tenant_slug}`;
 
   return (
     <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-lg flex-col gap-4 p-2">
-      <h1 className="text-xl font-semibold">Profile</h1>
+      <Card>
+        <CardHeader>
+          <h1 className="text-xl font-semibold leading-none">Profile</h1>
+          <CardDescription>Your business details and booking page look.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-name">Business name</Label>
+            <Input
+              id="profile-name"
+              className="min-h-11"
+              value={name}
+              required
+              maxLength={100}
+              onChange={(e) => setName(e.target.value)}
+            />
+            {fieldErrors.name && <p role="alert" className="text-sm text-destructive">{fieldErrors.name}</p>}
+          </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="profile-name" className="text-sm font-medium">Business name</label>
-        <input
-          id="profile-name"
-          className={inputClass}
-          value={name}
-          required
-          maxLength={100}
-          onChange={(e) => setName(e.target.value)}
-        />
-        {fieldErrors.name && <p role="alert" className="text-sm text-red-700">{fieldErrors.name}</p>}
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-notification-email">Notification email (optional)</Label>
+            <Input
+              id="profile-notification-email"
+              type="email"
+              autoComplete="email"
+              className="min-h-11"
+              value={notificationEmail}
+              maxLength={254}
+              aria-describedby="profile-notification-email-help"
+              onChange={(e) => setNotificationEmail(e.target.value)}
+            />
+            <p id="profile-notification-email-help" className="text-sm text-muted-foreground">
+              Booking emails go to this address. If empty, they go to all admins.
+            </p>
+            {fieldErrors.notification_email && (
+              <p role="alert" className="text-sm text-destructive">{fieldErrors.notification_email}</p>
+            )}
+          </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="profile-timezone" className="text-sm font-medium">Time zone</label>
-        <input
-          id="profile-timezone"
-          className={inputClass}
-          value={timezone}
-          required
-          list="profile-timezones"
-          onChange={(e) => setTimezone(e.target.value)}
-        />
-        <datalist id="profile-timezones">
-          {zones.map((z) => (
-            <option key={z} value={z} />
-          ))}
-        </datalist>
-        {fieldErrors.timezone && <p role="alert" className="text-sm text-red-700">{fieldErrors.timezone}</p>}
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-logo-url">Business logo URL</Label>
+            <Input
+              id="profile-logo-url"
+              type="url"
+              className="min-h-11"
+              value={logoUrl}
+              placeholder="https://…"
+              maxLength={500}
+              onChange={(e) => {
+                setLogoUrl(e.target.value);
+                setLogoFailed(false);
+              }}
+            />
+            {logoUrl.trim() &&
+              (logoFailed ? (
+                <p className="text-sm text-muted-foreground">Logo could not be loaded</p>
+              ) : (
+                <img
+                  src={logoUrl.trim()}
+                  alt="Logo preview"
+                  className="h-10 w-auto self-start object-contain"
+                  onError={() => setLogoFailed(true)}
+                />
+              ))}
+            {fieldErrors.logo_url && <p role="alert" className="text-sm text-destructive">{fieldErrors.logo_url}</p>}
+          </div>
 
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Public booking link</span>
-        <a href={link} className="inline-flex min-h-[44px] items-center break-all text-blue-700 underline">
-          {link}
-        </a>
-      </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-timezone">Time zone</Label>
+            <Input
+              id="profile-timezone"
+              className="min-h-11"
+              value={timezone}
+              required
+              list="profile-timezones"
+              onChange={(e) => setTimezone(e.target.value)}
+            />
+            <datalist id="profile-timezones">
+              {zones.map((z) => (
+                <option key={z} value={z} />
+              ))}
+            </datalist>
+            {fieldErrors.timezone && <p role="alert" className="text-sm text-destructive">{fieldErrors.timezone}</p>}
+          </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="min-h-[44px] rounded bg-blue-600 px-4 text-white disabled:opacity-60"
-      >
-        {saving ? "Saving…" : "Save"}
-      </button>
-      {saved && <p role="status" className="text-green-700">Saved</p>}
-      {error && <p role="alert" className="text-red-700">{error}</p>}
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-currency">Currency</Label>
+            <select
+              id="profile-currency"
+              className={selectClass}
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+            >
+              {CURRENCY_OPTIONS.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+            {fieldErrors.currency && <p role="alert" className="text-sm text-destructive">{fieldErrors.currency}</p>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-provider-label">Provider label</Label>
+            <Input
+              id="profile-provider-label"
+              className="min-h-11"
+              value={providerLabel}
+              maxLength={30}
+              onChange={(e) => setProviderLabel(e.target.value)}
+            />
+            <p className="text-sm text-muted-foreground">
+              What you call the people clients book with. For example:
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {LABEL_EXAMPLES.map((ex) => (
+                <Button key={ex} type="button" variant="outline" size="sm" className="min-h-11" onClick={() => setProviderLabel(ex)}>
+                  {ex}
+                </Button>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground" data-testid="provider-label-preview">
+              Clients will see: &ldquo;Choose {withArticle(providerLabel)}&rdquo; and &ldquo;{pluralize(providerLabel)}&rdquo;
+            </p>
+            {fieldErrors.provider_label && <p role="alert" className="text-sm text-destructive">{fieldErrors.provider_label}</p>}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">Public booking link</span>            <a href={link} className="inline-flex min-h-11 items-center break-all text-primary underline">
+              {link}
+            </a>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">Booking page theme</span>
+            <ThemePicker value={theme} onChange={setTheme} />
+          </div>
+
+          <TenantScope theme={theme} className="rounded-lg border bg-background p-4 text-foreground">
+            <p className="mb-2 text-xs text-muted-foreground">Preview</p>
+            <div className="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">Sample service</span>
+                <Badge>CAD 40</Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {["9:00", "9:30", "10:00"].map((s, i) => (
+                  <span
+                    key={s}
+                    className={
+                      i === 0
+                        ? "rounded-full bg-primary px-3 py-1 text-sm text-primary-foreground"
+                        : "rounded-full border px-3 py-1 text-sm"
+                    }
+                  >
+                    {s}
+                  </span>
+                ))}
+              </div>
+              <Button type="button" tabIndex={-1} aria-hidden="true" className="min-h-11">
+                Book now
+              </Button>
+            </div>
+          </TenantScope>
+        </CardContent>
+        <CardFooter className="flex flex-col items-stretch gap-3">
+          <Button type="submit" disabled={saving} className="min-h-11">
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          {saved && <p role="status" className="text-sm text-muted-foreground">Saved</p>}
+          {error && <ErrorAlert message={error} />}
+        </CardFooter>
+      </Card>
     </form>
   );
 }

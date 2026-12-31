@@ -5,6 +5,7 @@ tenant_id. Any tenant_id / kind supplied by the caller is overridden.
 """
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Sequence
@@ -15,6 +16,7 @@ from azure.cosmos.exceptions import (
     CosmosResourceNotFoundError,
 )
 from bson import ObjectId
+from pydantic import ValidationError
 
 from app.repo.codec import _encode, from_item, to_item
 
@@ -22,6 +24,20 @@ _FIELD_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _OPS = {"=", "!=", "<", "<=", ">", ">=", "IN"}
 _PROTECTED = ("tenant_id", "_id", "id", "kind", "_etag")
 _MAX_ATTEMPTS = 3
+_SCHEMA_VERSION = 2  # mirrors app.domain.schema.SCHEMA_VERSION
+
+logger = logging.getLogger(__name__)
+
+
+def parse_or_skip(model, doc: dict):
+    """Build ``model`` from a stored document; log and return None if it is malformed."""
+    try:
+        if hasattr(model, "from_document"):
+            return model.from_document(doc)
+        return model(**doc)
+    except (ValidationError, KeyError) as exc:
+        logger.warning("skipping unparseable %s document %s: %s", getattr(model, "__name__", model), doc.get("_id", doc.get("id")), exc)
+        return None
 
 
 @dataclass(frozen=True)
@@ -38,10 +54,17 @@ def _check_field(field: str) -> str:
 
 
 class TenantScopedRepository:
-    def __init__(self, container, tenant_id: ObjectId, kind: str | None = None):
+    def __init__(
+        self,
+        container,
+        tenant_id: ObjectId,
+        kind: str | None = None,
+        current_only: bool = False,
+    ):
         self.container = container
         self.tenant_id = tenant_id
         self.kind = kind  # "service" / "provider" for the services container
+        self.current_only = current_only  # hide documents that are not schema_version 2
         self._pk = str(tenant_id)
 
     async def get(self, id: ObjectId) -> dict | None:
@@ -50,6 +73,8 @@ class TenantScopedRepository:
         except CosmosResourceNotFoundError:
             return None
         if self.kind is not None and item.get("kind") != self.kind:
+            return None
+        if self.current_only and item.get("schema_version") != _SCHEMA_VERSION:
             return None
         return from_item(item)
 
@@ -61,6 +86,8 @@ class TenantScopedRepository:
         conds = list(where)
         if self.kind is not None:
             conds.append(Cond("kind", "=", self.kind))
+        if self.current_only:
+            conds.append(Cond("schema_version", "=", _SCHEMA_VERSION))
         clauses: list[str] = []
         params: list[dict] = []
 
@@ -99,6 +126,8 @@ class TenantScopedRepository:
         doc_id = new_doc.get("_id") or ObjectId()
         new_doc["_id"] = doc_id
         new_doc["tenant_id"] = self.tenant_id
+        if self.current_only:
+            new_doc.setdefault("schema_version", _SCHEMA_VERSION)
         if self.kind is not None:
             new_doc["kind"] = self.kind
         await self.container.create_item(to_item(new_doc))

@@ -21,7 +21,7 @@ from fastapi import FastAPI
 from app.routers.public import router
 from app.ratelimit import rate_limit
 from tests.conftest import make_repos
-from tests.seed import seed_provider, seed_service, seed_tenant
+from tests.seed import seed_provider, seed_service_v2, seed_tenant
 
 SLUG = "acme"
 DATE = "2035-06-12"
@@ -32,7 +32,6 @@ TAG = "Feature: multi-tenant-booking-mvp, Property 10: Concurrent overlapping re
 scenario_st = st.fixed_dictionaries(
     {
         "buffer": st.sampled_from([0, 5, 15, 30]),
-        "use_provider": st.booleans(),
         "requests": st.lists(
             st.tuples(
                 st.integers(min_value=0, max_value=8).map(lambda i: i * 15),
@@ -49,22 +48,18 @@ async def _run_scenario(p: dict) -> None:
     repos = make_repos()
     weekly = [{"weekday": d, "start": "09:00:00", "end": "17:00:00"} for d in range(7)]
     tenant_id = await seed_tenant(repos, SLUG, name="Acme")
-    provider_id = None
-    if p["use_provider"]:
-        provider_id = await seed_provider(repos, tenant_id, name="Pat", weekly_hours=weekly)
-    service_id = await seed_service(
+    provider_id = await seed_provider(
+        repos, tenant_id, name="Pat", weekly_hours=weekly, buffer_minutes=p["buffer"]
+    )
+    service_id = await seed_service_v2(
         repos,
         tenant_id,
+        provider_id,
         name="Svc",
         description="d",
-        durations=[15, 30, 45, 60],
-        buffer_minutes=p["buffer"],
         session_type="in_person",
         meeting_link=None,
         location="Room 1",
-        provider_id=provider_id,
-        # With a provider, hours come from the provider (service defines none).
-        weekly_hours=[] if provider_id else weekly,
     )
 
     app = FastAPI()
@@ -76,6 +71,7 @@ async def _run_scenario(p: dict) -> None:
 
     def body(offset: int, duration: int, i: int) -> dict:
         return {
+            "provider_id": str(provider_id),
             "service_id": str(service_id),
             "start_datetime": (base + timedelta(minutes=offset)).isoformat(),
             "duration": duration,
@@ -101,8 +97,7 @@ async def _run_scenario(p: dict) -> None:
     stored = await repos.scoped("bookings", tenant_id).list(
         [Cond("status", "IN", ["confirmed", "pending"])]
     )
-    resource = provider_id or service_id
-    assert all(b["resource_id"] == resource for b in stored)
+    assert all(b["provider_id"] == provider_id for b in stored)
 
     # Property: no two stored live bookings on the resource overlap (buffer included),
     # so each overlapping group holds at most one booking.

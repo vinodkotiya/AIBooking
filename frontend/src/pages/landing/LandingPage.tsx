@@ -1,5 +1,10 @@
 import { useIsAuthenticated } from "@azure/msal-react";
+import { AlertCircle } from "lucide-react";
 import { Navigate } from "react-router-dom";
+import { AppHeader } from "@/components/AppHeader";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import FeatureList from "./FeatureList";
 import Hero from "./Hero";
 import { useSignIn } from "./useSignIn";
@@ -17,44 +22,48 @@ export default function LandingPage() {
   if (isAuthenticated) return <Navigate to="/admin" replace />;
 
   return (
-    <div className="min-h-screen w-full bg-white text-slate-900">
-      <header className="border-b border-slate-200">
-        <nav className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-          <span className="text-lg font-bold text-indigo-600">booking.onekarma.ai</span>
-          <button
-            type="button"
-            onClick={signIn}
-            className="min-h-[44px] min-w-[44px] rounded-lg px-4 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
+    <div className="min-h-screen w-full bg-background text-foreground">
+      <AppHeader
+        className="px-4 py-3 sm:px-6 lg:px-8"
+        title={<span className="text-lg font-bold text-primary">booking.onekarma.ai</span>}
+        right={
+          <Button type="button" variant="ghost" onClick={signIn} className="min-h-11 min-w-11">
             Sign in
-          </button>
-        </nav>
-        {error && (
-          <div className="mx-auto w-full max-w-5xl px-4 pb-3 sm:px-6 lg:px-8">
-            <p role="alert" className="text-sm text-red-600">
-              {error}
-            </p>
-          </div>
-        )}
-      </header>
+          </Button>
+        }
+      />
+      {error && (
+        <div className="mx-auto w-full max-w-5xl px-4 pt-3 sm:px-6 lg:px-8">
+          <Alert variant="destructive">
+            <AlertCircle />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        </div>
+      )}
 
       <main>
         <Hero />
         <FeatureList />
 
-        <section aria-labelledby="how-heading" className="bg-slate-50">
+        <section aria-labelledby="how-heading" className="bg-muted/50">
           <div className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
-            <h2 id="how-heading" className="text-center text-3xl font-bold text-slate-900">
+            <h2 id="how-heading" className="text-center text-3xl font-bold text-foreground">
               How it works
             </h2>
             <ol className="mt-10 grid gap-6 sm:grid-cols-3">
               {STEPS.map((s, i) => (
-                <li key={s.title} className="rounded-xl bg-white p-6 shadow-sm">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 font-semibold text-white">
-                    {i + 1}
-                  </span>
-                  <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-                  <p className="mt-2 text-slate-600">{s.body}</p>
+                <li key={s.title}>
+                  <Card className="h-full">
+                    <CardHeader>
+                      <span className="flex size-10 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
+                        {i + 1}
+                      </span>
+                      <CardTitle className="mt-2 text-lg">
+                        <h3>{s.title}</h3>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-muted-foreground">{s.body}</CardContent>
+                  </Card>
                 </li>
               ))}
             </ol>
@@ -62,8 +71,8 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200">
-        <div className="mx-auto w-full max-w-5xl px-4 py-8 text-center text-sm text-slate-500 sm:px-6 lg:px-8">
+      <footer className="border-t">
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 text-center text-sm text-muted-foreground sm:px-6 lg:px-8">
           OneKarma Booking · booking.onekarma.ai
         </div>
       </footer>

@@ -7,7 +7,7 @@ from decimal import Decimal
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-ALLOWED_DURATIONS = frozenset({15, 30, 45, 60})
+ALLOWED_DURATIONS = frozenset({15, 30, 45, 60, 90, 120})
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -30,7 +30,7 @@ def validate_durations(durations: list[int]) -> list[int]:
         raise ValueError("at least one duration is required")
     bad = [d for d in durations if d not in ALLOWED_DURATIONS]
     if bad:
-        raise ValueError("durations must each be one of 15, 30, 45, 60")
+        raise ValueError("durations must each be one of 15, 30, 45, 60, 90, 120")
     return durations
 
 
@@ -44,6 +44,61 @@ def is_https_url(url: str | None) -> bool:
         return False
     parsed = urlparse(url)
     return parsed.scheme == "https" and bool(parsed.netloc)
+
+
+def validate_logo_url(v: str | None) -> str | None:
+    """Trim; empty -> None; else https URL with host, at most 500 chars."""
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError("logo_url must be a string")
+    v = v.strip()
+    if not v:
+        return None
+    if len(v) > 500:
+        raise ValueError("logo_url must be at most 500 characters")
+    if not is_https_url(v):
+        raise ValueError("logo_url must be an https URL")
+    return v
+
+
+_EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$")
+_PHONE_PATTERN = re.compile(r"^[0-9 +\-().]{3,30}$")
+
+
+def is_valid_email(v: str) -> bool:
+    """At most 254 characters, matches the email pattern, no CR/LF."""
+    if not isinstance(v, str) or len(v) > 254 or "\r" in v or "\n" in v:
+        return False
+    return bool(_EMAIL_PATTERN.fullmatch(v))
+
+
+def validate_contact_email(v: str | None) -> str | None:
+    """Trim; empty -> None; else a valid email of at most 254 characters."""
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError("contact_email must be a string")
+    v = v.strip()
+    if not v:
+        return None
+    if not is_valid_email(v):
+        raise ValueError("contact_email must be a valid email address of at most 254 characters")
+    return v
+
+
+def validate_contact_phone(v: str | None) -> str | None:
+    """Trim; empty -> None; else 3 to 30 chars of digits, space, + - ( ) and ."""
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise ValueError("contact_phone must be a string")
+    v = v.strip()
+    if not v:
+        return None
+    if not _PHONE_PATTERN.fullmatch(v):
+        raise ValueError("contact_phone must be 3 to 30 characters: digits, space, + - ( ) .")
+    return v
 
 
 def validate_service_rules(
@@ -69,6 +124,38 @@ def validate_service_rules(
         raise ValueError("online sessions require a meeting_link")
     if session_type == "in_person" and not (location and location.strip()):
         raise ValueError("in_person sessions require a location")
+
+
+def validate_service_conditionals(
+    *,
+    booking_type: str,
+    session_type: str,
+    payment_url: str | None,
+    meeting_link: str | None,
+    location: str | None,
+) -> None:
+    """Conditional service fields (Requirements 5.8 to 5.10). Price 0 is allowed for any type."""
+    if booking_type == "prepay" and not is_https_url(payment_url):
+        raise ValueError("prepay requires a valid https payment_url")
+    if payment_url and payment_url.strip() and not is_https_url(payment_url):
+        raise ValueError("payment_url must be a valid https URL")
+    if session_type == "online" and not (meeting_link and meeting_link.strip()):
+        raise ValueError("online sessions require a meeting_link")
+    if session_type == "in_person" and not (location and location.strip()):
+        raise ValueError("in_person sessions require a location")
+
+
+def validate_weekly_hours(windows: list[tuple[int, time, time]]) -> None:
+    """Each window valid and no overlap on the same weekday (Requirements 4.3, 4.4)."""
+    by_day: dict[int, list[tuple[time, time]]] = {}
+    for weekday, start, end in windows:
+        validate_weekly_window(weekday, start, end)
+        by_day.setdefault(weekday, []).append((start, end))
+    for spans in by_day.values():
+        spans.sort()
+        for (_, prev_end), (next_start, _) in zip(spans, spans[1:]):
+            if next_start < prev_end:
+                raise ValueError("weekly windows on the same weekday must not overlap")
 
 
 def validate_weekly_window(weekday: int, start: time, end: time) -> None:

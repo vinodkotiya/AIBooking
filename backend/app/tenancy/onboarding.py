@@ -15,10 +15,10 @@ from bson import ObjectId
 from app.auth.dependencies import find_user_for_identity
 from app.auth.identity import Identity
 from app.db import Repositories
-from app.domain.models import Tenant
+from app.domain.models import Provider, Tenant
 from app.domain.validation import validate_timezone
 from app.repo.codec import from_item
-from app.repo.registry import email_key, is_valid_slug, normalize_email, oid_key, is_unset_oid
+from app.repo.registry import email_key, is_unset_oid, is_valid_slug, normalize_email, oid_key, slug_key
 from app.tenancy.provisioning import SlugTaken, UserExists, _release, create_tenant, create_user
 
 logger = logging.getLogger(__name__)
@@ -146,13 +146,34 @@ async def _await_winner(
 
 async def _create_tenant_with_slug(repos: Repositories, tid: ObjectId, name: str, tz: str) -> dict:
     for slug in slug_candidates(slugify(name)):
-        tenant = Tenant(_id=tid, name=name, tenant_slug=slug, timezone=tz).model_dump(by_alias=True)
+        tenant = Tenant(_id=tid, name=name, tenant_slug=slug, timezone=tz, currency="CAD").model_dump(by_alias=True)
         try:
             await create_tenant(repos, tenant)
         except SlugTaken:
             continue
         return tenant
     raise OnboardingFailed()
+
+
+async def _create_owner_provider(repos: Repositories, tid: ObjectId, name: str) -> ObjectId:
+    """Insert the owner's active provider (no weekly hours, no buffer) in the tenant partition."""
+    provider = Provider(tenant_id=tid, name=name, active=True, buffer_minutes=0, weekly_hours=[])
+    return await repos.scoped("services", tid, kind="provider").insert(provider.model_dump(by_alias=True))
+
+
+async def _compensate_tenant(repos: Repositories, tenant: dict, provider_id: ObjectId | None) -> None:
+    """Undo tenant creation in order: provider, tenant doc, slug registry key."""
+    tid = tenant["_id"]
+    if provider_id is not None:
+        try:
+            await repos.services.delete_item(str(provider_id), str(tid))
+        except Exception:
+            pass
+    try:
+        await repos.tenants.delete_item(str(tid), str(tid))
+    except Exception:
+        pass
+    await _release(repos.registry, [slug_key(tenant["tenant_slug"])])
 
 
 async def _compensate_user(repos: Repositories, uid: ObjectId, tid: ObjectId, identity: Identity) -> None:
@@ -197,16 +218,20 @@ async def onboard(
             logger.exception("onboarding: user creation failed")
             raise OnboardingFailed() from e
 
+        tenant: dict | None = None
+        provider_id: ObjectId | None = None
         try:
-            tenant = await _create_tenant_with_slug(
-                repos, tid, derive_tenant_name(identity), resolve_timezone(timezone)
-            )
+            name = derive_tenant_name(identity)
+            tenant = await _create_tenant_with_slug(repos, tid, name, resolve_timezone(timezone))
+            provider_id = await _create_owner_provider(repos, tid, name)
         except BaseException as e:
+            if tenant is not None:
+                await _compensate_tenant(repos, tenant, provider_id)
             await _compensate_user(repos, uid, tid, identity)
             if isinstance(e, OnboardingFailed):
                 raise
             if isinstance(e, Exception):
-                logger.exception("onboarding: tenant creation failed")
+                logger.exception("onboarding: tenant or owner provider creation failed")
                 raise OnboardingFailed() from e
             raise
         return OnboardingResult(user_doc, tenant, created=True)

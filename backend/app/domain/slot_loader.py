@@ -1,8 +1,8 @@
-"""Loads data for one service and calls the pure slot engine."""
+"""Loads data for one provider and calls the pure slot engine."""
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -40,33 +40,27 @@ def _windows(raw: list[dict] | None) -> list[WeeklyWindow]:
 async def slots_for(
     repos: Any,
     tenant: dict,
-    service: dict,
+    provider: dict,
     local_date: date,
     duration: int,
     now_utc: datetime,
 ) -> list[datetime]:
-    """Return UTC slot starts for ``service`` on ``local_date`` (tenant tz)."""
+    """Return UTC slot starts for ``provider`` on ``local_date`` (tenant tz).
+
+    Weekly hours and buffer come from the provider; availability entries and
+    bookings are filtered by ``provider_id``. No weekly hours means no slots.
+    """
     tenant_id = tenant["_id"] if "_id" in tenant else tenant["tenant_id"]
     tz = ZoneInfo(tenant["timezone"])
-    provider_id = service.get("provider_id")
+    provider_id = provider["_id"]
 
-    # Weekly hours source: service, else provider, else none (Req 4.1).
-    weekly = _windows(service.get("weekly_hours"))
-    if not weekly and provider_id is not None:
-        provider = await repos.scoped("services", tenant_id, "provider").get(provider_id)
-        if provider:
-            weekly = _windows(provider.get("weekly_hours"))
+    weekly = _windows(provider.get("weekly_hours"))
     if not weekly:
-        # Available entries may still add windows, but the spec says no
-        # weekly source means no slots.
         return []
 
-    resource_id = provider_id if provider_id is not None else service["_id"]
-
     entries: list[AvailabilityEntry] = []
-    key = "provider_id" if provider_id is not None else "service_id"
     docs = await repos.scoped("availability", tenant_id).list(
-        [Cond(key, "=", resource_id), Cond("date", "=", local_date.isoformat())]
+        [Cond("provider_id", "=", provider_id), Cond("date", "=", local_date.isoformat())]
     )
     for doc in docs:
         entries.append(
@@ -80,7 +74,7 @@ async def slots_for(
 
     bookings: list[BookingSpan] = []
     docs = await repos.scoped("bookings", tenant_id).list(
-        [Cond("resource_id", "=", resource_id), Cond("status", "IN", ["confirmed", "pending"])]
+        [Cond("provider_id", "=", provider_id), Cond("status", "IN", ["confirmed", "pending"])]
     )
     for doc in docs:
         start = ensure_utc(doc["start_datetime"])
@@ -92,9 +86,27 @@ async def slots_for(
         tz=tz,
         local_date=local_date,
         duration_min=duration,
-        buffer_min=int(service.get("buffer_minutes", 0)),
+        buffer_min=int(provider.get("buffer_minutes", 0)),
         weekly=weekly,
         entries=entries,
         bookings=bookings,
         now_utc=now_utc,
     )
+
+
+async def available_dates(
+    repos: Any,
+    tenant: dict,
+    provider: dict,
+    start: date,
+    days: int,
+    duration: int,
+    now_utc: datetime,
+) -> list[date]:
+    """Return ascending local dates in ``[start, start + days)`` that have slots."""
+    out: list[date] = []
+    for i in range(days):
+        d = start + timedelta(days=i)
+        if await slots_for(repos, tenant, provider, d, duration, now_utc):
+            out.append(d)
+    return out

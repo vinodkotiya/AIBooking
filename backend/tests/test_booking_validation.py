@@ -47,6 +47,7 @@ def test_property_8_booking_form_validation(name, email, phone):
     addr, email_ok = email
     expected = name.strip() != "" and email_ok and phone.strip() != ""
     payload = {
+        "provider_id": str(ObjectId()),
         "service_id": str(ObjectId()),
         "start_datetime": datetime(2030, 1, 1, 10, 0, tzinfo=timezone.utc),
         "duration": 30,

@@ -24,6 +24,11 @@ def _serialize(doc: dict) -> dict:
         "name": doc.get("name"),
         "tenant_slug": doc.get("tenant_slug"),
         "timezone": doc.get("timezone"),
+        "currency": doc.get("currency") or "CAD",
+        "theme": doc.get("theme") or "neutral",
+        "provider_label": doc.get("provider_label") or "Provider",
+        "logo_url": doc.get("logo_url") or None,
+        "notification_email": doc.get("notification_email") or None,
     }
 
 
@@ -58,6 +63,22 @@ async def update_tenant(
             body["name"] = payload.name
         if payload.timezone is not None:
             body["timezone"] = payload.timezone
+        if payload.currency is not None:
+            body["currency"] = payload.currency
+        if payload.theme is not None:
+            body["theme"] = payload.theme
+        if payload.provider_label is not None:
+            body["provider_label"] = payload.provider_label
+        if "logo_url" in payload.model_fields_set:
+            if payload.logo_url is None:
+                body.pop("logo_url", None)
+            else:
+                body["logo_url"] = payload.logo_url
+        if "notification_email" in payload.model_fields_set:
+            if payload.notification_email is None:
+                body.pop("notification_email", None)
+            else:
+                body["notification_email"] = payload.notification_email
         try:
             saved = await repos.tenants.replace_item(
                 tid, body, etag=etag, match_condition=MatchConditions.IfNotModified

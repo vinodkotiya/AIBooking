@@ -1,11 +1,42 @@
 import { apiRequest } from "./client";
+import type { TenantTheme } from "@/theme";
 
-export type DurationOption = 15 | 30 | 45 | 60;
+import type { DurationOption } from "./adminServices";
+
+export type { DurationOption };
+
+/** Public duration price; price is null when the provider hides it. */
+export interface DurationPrice {
+  duration_minutes: DurationOption;
+  price: string | null;
+  hide_price?: boolean;
+}
 
 export interface PublicTenant {
   name: string;
   timezone: string;
   tenant_slug?: string;
+  currency: string;
+  theme: TenantTheme;
+  /** Singular provider noun; absent on older API responses (use "Provider"). */
+  provider_label?: string;
+  logo_url?: string | null;
+}
+
+export interface AvailabilityGroup {
+  /** Ascending weekday numbers, 0 = Monday. */
+  days: number[];
+  start: string;
+  end: string;
+}
+
+export interface PublicProvider {
+  id: string;
+  name: string;
+  image_url?: string | null;
+  description: string;
+  /** Absent on older API responses (treated as empty). */
+  availability?: AvailabilityGroup[];
 }
 
 export interface PublicService {
@@ -13,8 +44,7 @@ export interface PublicService {
   name: string;
   description: string;
   image_url?: string | null;
-  durations: DurationOption[];
-  price: number | string;
+  duration_prices: DurationPrice[];
   booking_type?: "free" | "prepay";
   session_type: "in_person" | "online";
 }
@@ -26,7 +56,14 @@ export interface SlotsResponse {
   slots: string[];
 }
 
+export interface AvailableDatesResponse {
+  timezone: string;
+  /** Ascending YYYY-MM-DD calendar dates that have at least one slot. */
+  dates: string[];
+}
+
 export interface BookingRequest {
+  provider_id: string;
   service_id: string;
   start_datetime: string;
   duration: number;
@@ -39,6 +76,14 @@ export interface BookingResponse {
   id: string;
   service_id: string;
   service_name: string;
+  provider_id: string;
+  provider_name: string;
+  price: string | null;
+  hide_price?: boolean;
+  /** Link for paying later (free-type bookings with a price). */
+  pay_later_url?: string | null;
+  currency: string;
+  duration_minutes: DurationOption;
   /** Tenant-timezone ISO with offset. */
   start_datetime: string;
   end_datetime: string;
@@ -59,18 +104,19 @@ export function getTenant(slug: string, signal?: AbortSignal): Promise<PublicTen
   return apiRequest<PublicTenant>(base(slug), { signal });
 }
 
-export function listPublicServices(slug: string, signal?: AbortSignal): Promise<PublicService[]> {
-  return apiRequest<PublicService[]>(`${base(slug)}/services`, { signal });
+export function listPublicProviders(slug: string, signal?: AbortSignal): Promise<PublicProvider[]> {
+  return apiRequest<PublicProvider[]>(`${base(slug)}/providers`, { signal });
 }
 
-export function getPublicService(
+export function listProviderServices(
   slug: string,
-  serviceId: string,
+  providerId: string,
   signal?: AbortSignal,
-): Promise<PublicService> {
-  return apiRequest<PublicService>(`${base(slug)}/services/${encodeURIComponent(serviceId)}`, {
-    signal,
-  });
+): Promise<PublicService[]> {
+  return apiRequest<PublicService[]>(
+    `${base(slug)}/providers/${encodeURIComponent(providerId)}/services`,
+    { signal },
+  );
 }
 
 export function getSlots(
@@ -83,6 +129,23 @@ export function getSlots(
   return apiRequest<SlotsResponse>(
     `${base(slug)}/services/${encodeURIComponent(serviceId)}/slots`,
     { query: { date, duration }, signal },
+  );
+}
+
+export function getAvailableDates(
+  slug: string,
+  serviceId: string,
+  duration: number,
+  from?: string,
+  days?: number,
+  signal?: AbortSignal,
+): Promise<AvailableDatesResponse> {
+  const query: Record<string, string | number> = { duration };
+  if (from !== undefined) query.from = from;
+  if (days !== undefined) query.days = days;
+  return apiRequest<AvailableDatesResponse>(
+    `${base(slug)}/services/${encodeURIComponent(serviceId)}/available-dates`,
+    { query, signal },
   );
 }
 

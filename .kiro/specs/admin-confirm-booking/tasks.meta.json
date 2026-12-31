@@ -1,0 +1,334 @@
+{
+  "pbtResults": {
+    "1.4 Write property test for pending-only transition": {
+      "status": "passed",
+      "lastRunTimestamp": 1798742738460
+    },
+    "1.7 Write property test for concurrent confirm and cancel": {
+      "status": "passed",
+      "lastRunTimestamp": 1798742755075
+    },
+    "1.5 Write property test for rejected confirmations": {
+      "status": "passed",
+      "lastRunTimestamp": 1798742770802
+    },
+    "1.6 Write property test for tenant isolation": {
+      "status": "passed",
+      "lastRunTimestamp": 1798745371969
+    },
+    "1.8 Write property test for field preservation": {
+      "status": "passed",
+      "lastRunTimestamp": 1798745379071
+    },
+    "1.9 Write property test for list reflection": {
+      "status": "passed",
+      "lastRunTimestamp": 1798745391714
+    },
+    "3.5 Write property test for pending-only button": {
+      "status": "passed",
+      "lastRunTimestamp": 1798745438112
+    }
+  },
+  "executionHistory": {
+    "1.1 Add `confirm_booking` and the hook to `booking_service.py`": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235319
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742249819
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742379368
+      }
+    ],
+    "1.2 Add `POST /{booking_id}/confirm` to `routers/admin_bookings.py`": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235457
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742382537
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742595217
+      }
+    ],
+    "2. Backend checkpoint": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235601
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745452098
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745902255
+      }
+    ],
+    "3.1 Add `confirmBooking(id)` to `src/api/adminBookings.ts`": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235693
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742250714
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742380485
+      }
+    ],
+    "3.2 Add `statusBadgeClass` to `src/lib/bookingRow.ts`": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235787
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742251325
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742381423
+      }
+    ],
+    "3.3 Update `src/pages/admin/Bookings.tsx`": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235877
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742383513
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742594242
+      }
+    ],
+    "4. Frontend checkpoint": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742235964
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745452525
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745903327
+      }
+    ],
+    "5.1 Verify locally": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742236061
+      }
+    ],
+    "6.1 Commit the changes": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742236151
+      }
+    ],
+    "3.4 Write frontend unit tests": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742241717
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742598716
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745334763
+      }
+    ],
+    "1.9 Write property test for list reflection": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742242745
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745345627
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745447655
+      }
+    ],
+    "1.7 Write property test for concurrent confirm and cancel": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742243322
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742597276
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745334638
+      }
+    ],
+    "1.3 Write backend unit tests": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742244287
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742595793
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745331758
+      }
+    ],
+    "1.8 Write property test for field preservation": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742245213
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745344556
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745447145
+      }
+    ],
+    "1.6 Write property test for tenant isolation": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742246221
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745344024
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745446133
+      }
+    ],
+    "1.5 Write property test for rejected confirmations": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742246774
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742598946
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745333098
+      }
+    ],
+    "1.4 Write property test for pending-only transition": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742247715
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742596707
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745332595
+      }
+    ],
+    "3.5 Write property test for pending-only button": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742248714
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745346196
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798745448184
+      }
+    ],
+    "3. Frontend: API and Bookings page": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742594336
+      }
+    ],
+    "1. Backend: confirm transition and route": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742595325
+      }
+    ]
+  }
+}

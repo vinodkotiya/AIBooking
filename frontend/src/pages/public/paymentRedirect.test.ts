@@ -8,6 +8,11 @@ describe("redirectToPaymentIfNeeded", () => {
     expect(nav).toHaveBeenCalledWith("https://pay.example/x");
   });
 
+  it("navigates whenever payment_url is non-null, regardless of status", () => {
+    const nav = vi.fn();
+    expect(redirectToPaymentIfNeeded({ status: "confirmed", payment_url: "https://pay.example/y" }, nav)).toBe(true);
+  });
+
   it("does not navigate for confirmed bookings or missing url", () => {
     const nav = vi.fn();
     expect(redirectToPaymentIfNeeded({ status: "confirmed", payment_url: null }, nav)).toBe(false);

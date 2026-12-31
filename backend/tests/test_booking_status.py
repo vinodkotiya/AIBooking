@@ -11,7 +11,7 @@ from bson import ObjectId
 from hypothesis import HealthCheck, given, settings, strategies as st
 
 from tests.conftest import make_repos
-from tests.seed import seed_service, seed_tenant
+from tests.seed import seed_provider, seed_service_v2, seed_tenant
 
 SLUG = "acme"
 DATE = "2035-06-12"
@@ -58,30 +58,36 @@ def test_property_11_booking_status_follows_booking_type(p):
 
     async def seed():
         tid = await seed_tenant(repos, SLUG)
-        return await seed_service(
+        pid = await seed_provider(
+            repos, tid, name="Pat", buffer_minutes=p["buffer"],
+            weekly_hours=[
+                {"weekday": d, "start": "09:00:00", "end": "17:00:00"} for d in range(7)
+            ],
+        )
+        sid = await seed_service_v2(
             repos,
             tid,
+            pid,
             name="Svc",
             description="d",
-            durations=[15, 30, 45, 60],
-            buffer_minutes=p["buffer"],
-            price=Decimal(p["price"]) if prepay else Decimal("0"),
+            duration_prices=[
+                {"duration_minutes": d, "price": Decimal(p["price"])} for d in (15, 30, 45, 60)
+            ],
             booking_type=p["booking_type"],
             session_type=p["session_type"],
             meeting_link="https://meet.example.com/x" if p["session_type"] == "online" else None,
             location="Room 1" if p["session_type"] == "in_person" else None,
             payment_url=payment_url,
-            weekly_hours=[
-                {"weekday": d, "start": "09:00:00", "end": "17:00:00"} for d in range(7)
-            ],
-        ), tid
+        )
+        return pid, sid, tid
 
-    service_id, tenant_id = asyncio.run(seed())
+    provider_id, service_id, tenant_id = asyncio.run(seed())
     client = make_client(repos)
 
     resp = client.post(
         f"/api/public/tenants/{SLUG}/bookings",
         json={
+            "provider_id": str(provider_id),
             "service_id": str(service_id),
             "start_datetime": f"{DATE}T{p['hour']:02d}:00:00+00:00",
             "duration": p["duration"],

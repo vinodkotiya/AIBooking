@@ -4,8 +4,14 @@ export type BookingStatus = "confirmed" | "pending" | "cancelled";
 
 export interface AdminBooking {
   id: string;
+  provider_id?: string | null;
+  provider_name?: string | null;
   service_id: string;
-  service_name: string;
+  service_name: string | null;
+  booking_type?: "free" | "prepay" | null;
+  duration_minutes?: number;
+  price?: string | number;
+  currency?: string;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
@@ -22,9 +28,30 @@ export interface AdminBookingsResponse {
 export function listBookings(
   status?: BookingStatus,
   signal?: AbortSignal,
+  providerId?: string,
 ): Promise<AdminBookingsResponse> {
-  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
-  return apiRequest<AdminBookingsResponse>(`/admin/bookings${qs}`, { signal });
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (providerId) params.set("provider_id", providerId);
+  const q = params.toString();
+  return apiRequest<AdminBookingsResponse>(`/admin/bookings${q ? `?${q}` : ""}`, { signal });
+}
+
+export function confirmBooking(id: string): Promise<AdminBooking> {
+  return apiRequest<AdminBooking>(`/admin/bookings/${encodeURIComponent(id)}/confirm`, {
+    method: "POST",
+  });
+}
+
+export interface RemindResponse {
+  sent: boolean;
+  last_reminded_at: string;
+}
+
+export function remindBooking(id: string): Promise<RemindResponse> {
+  return apiRequest<RemindResponse>(`/admin/bookings/${encodeURIComponent(id)}/remind`, {
+    method: "POST",
+  });
 }
 
 export function cancelBooking(id: string): Promise<unknown> {

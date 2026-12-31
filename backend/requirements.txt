@@ -21,3 +21,5 @@ aiohttp>=3.9
 # pymongo is kept only for bson.ObjectId (domain ids); no Mongo driver usage
 pymongo>=4.6
 pyyaml>=6.0
+# email
+azure-communication-email>=1.0

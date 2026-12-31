@@ -22,8 +22,12 @@ export class NotFoundError extends ApiError {
   }
 }
 export class ConflictError extends ApiError {
+  /** Server-provided message from the response `detail` (string), if any. */
+  public readonly detail: string | undefined;
   constructor(body?: unknown) {
     super("Conflict", 409, body);
+    const d = (body as { detail?: unknown } | null | undefined)?.detail;
+    this.detail = typeof d === "string" ? d : undefined;
   }
 }
 export class ValidationError extends ApiError {
@@ -35,11 +39,15 @@ export class ValidationError extends ApiError {
   }
 }
 export class RateLimitError extends ApiError {
+  /** Server-provided message from the response `detail` (string), if any. */
+  public readonly detail: string | undefined;
   constructor(
     public readonly retryAfterSeconds: number | null,
     body?: unknown,
   ) {
     super("Too many requests", 429, body);
+    const d = (body as { detail?: unknown } | null | undefined)?.detail;
+    this.detail = typeof d === "string" ? d : undefined;
   }
 }
 

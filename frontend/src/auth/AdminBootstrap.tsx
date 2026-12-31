@@ -1,5 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "../api/client";
+import type { TenantTheme } from "@/theme";
+import { LoadingState } from "@/components/LoadingState";
+import { ErrorAlert } from "@/components/ErrorAlert";
 
 export interface MeUser {
   id: string;
@@ -11,7 +14,9 @@ export interface MeTenant {
   id: string;
   name: string;
   tenant_slug: string;
+  provider_label?: string | null;
   timezone: string;
+  theme: TenantTheme;
 }
 export interface Me {
   email: string;
@@ -64,19 +69,12 @@ export function AdminBootstrap({ children }: { children: ReactNode }) {
   }, [attempt]);
 
   if (state.phase === "loading") {
-    return (
-      <div role="status" aria-label="Loading your account" className="flex items-center justify-center p-8">
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-700" />
-      </div>
-    );
+    return <LoadingState label="Loading your account" className="p-8" />;
   }
   if (state.phase === "error") {
     return (
-      <div role="alert" className="p-8 text-center">
-        <p className="mb-4">{state.message}</p>
-        <button type="button" className="rounded border px-4 py-2" onClick={() => setAttempt((n) => n + 1)}>
-          Retry
-        </button>
+      <div className="p-4">
+        <ErrorAlert message={state.message} retryLabel="Retry" onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
   }

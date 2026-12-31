@@ -57,24 +57,22 @@ def weekly_windows(draw):
 @st.composite
 def services(draw):
     price = draw(prices)
-    booking_type = "free" if price == 0 else draw(st.sampled_from(["free", "prepay"]))
+    booking_type = draw(st.sampled_from(["free", "prepay"]))
     session_type = draw(st.sampled_from(["in_person", "online"]))
+    durs = draw(st.lists(st.sampled_from([15, 30, 45, 60]), min_size=1, max_size=4, unique=True))
     return Service(
         id=draw(oids),
         tenant_id=draw(oids),
+        provider_id=draw(oids),
         name=draw(words),
         description=draw(st.text(max_size=30)),
         image_url=draw(st.none() | https_urls),
-        durations=draw(st.lists(st.sampled_from([15, 30, 45, 60]), min_size=1, max_size=4, unique=True)),
-        buffer_minutes=draw(st.integers(0, 60)),
-        price=price,
+        duration_prices=[{"duration_minutes": d, "price": price} for d in durs],
         booking_type=booking_type,
         session_type=session_type,
         meeting_link=draw(https_urls) if session_type == "online" else None,
         location=draw(words) if session_type == "in_person" else None,
         payment_url=draw(https_urls) if booking_type == "prepay" else None,
-        provider_id=draw(st.none() | oids),
-        weekly_hours=draw(st.lists(weekly_windows(), max_size=3)),
         active=draw(st.booleans()),
     )
 
@@ -101,7 +99,7 @@ def test_user_roundtrip(id_, tid, oid, email):
 @given(svc=services())
 def test_service_roundtrip(svc):
     doc = svc.to_document()
-    assert {"id", "tenant_id", "kind", "name", "durations", "price", "active"} <= doc.keys()
+    assert {"id", "tenant_id", "kind", "name", "duration_prices", "provider_id", "active"} <= doc.keys()
     assert roundtrip(svc) == svc
 
 
@@ -148,16 +146,14 @@ def test_booking_roundtrip(id_, tid, sid, rid, name, email, phone, start, create
     id_=oids,
     tid=oids,
     ref=oids,
-    use_service=st.booleans(),
     day=dates,
     window=st.tuples(times, times).map(sorted).filter(lambda w: w[0] < w[1]),
     kind=st.sampled_from(["blocked", "available"]),
 )
-def test_availability_roundtrip(id_, tid, ref, use_service, day, window, kind):
+def test_availability_roundtrip(id_, tid, ref, day, window, kind):
     e = AvailabilityEntry(
         id=id_, tenant_id=tid,
-        service_id=ref if use_service else None,
-        provider_id=None if use_service else ref,
+        provider_id=ref,
         date=day, start_time=window[0], end_time=window[1], type=kind,
     )
     assert {"id", "tenant_id", "date", "start_time", "end_time", "type"} <= e.to_document().keys()

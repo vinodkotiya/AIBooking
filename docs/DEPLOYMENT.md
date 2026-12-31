@@ -265,6 +265,17 @@ Note: GitHub repositories may present an immutable-ID subject format, `repo:<own
 
 Backend tests do not need the emulator: they use an in-memory `Fake_Container`. Run `pytest` in `backend/`.
 
+### Running the API locally
+
+Run the API from `backend/` with auto-reload so it never serves stale code:
+
+```powershell
+.\.venv\Scripts\python -m uvicorn app.main:app --port 8000 --reload
+```
+
+- Restart the API after you pull or change backend code. A process started before a model change silently ignores new request fields (for example `hide_price` on a duration row).
+- If you run against live Cosmos with your own identity and `az login` has expired, public and admin requests return a logged `503 {"detail": "Service temporarily unavailable"}` instead of a bare 500. Check the uvicorn log for the exception, run `az login`, and retry.
+
 ## 10. External ID sign-in setup
 
 This enables self-service sign-up and sign-in with an email one-time passcode (no password, no social providers) through a Microsoft Entra External ID external tenant. Anyone with an email address (Gmail included) can sign in, and a booking tenant is created for them on first sign-in. The backend validates the resulting access tokens using the issuer, JWKS URL, and audiences configured below.
@@ -427,3 +438,59 @@ Changed variables and settings only take effect after a new build and restart:
    | `exp` | Not in the past. |
 
 4. Fix the App Service setting or app registration that does not match, restart the app, and sign in again to get a fresh token.
+
+## 11. Email notifications (Azure Communication Services)
+
+The API emails the tenant admin, the provider and the customer when a booking is created, confirmed or cancelled, and when an admin clicks **Remind** in Admin > Bookings. Delivery uses Azure Communication Services (ACS) Email. **Email stays off while the settings are empty**: the API logs "email not configured" and bookings work as before.
+
+### 11.1 Create the resources
+
+1. Portal > **Create a resource** > **Email Communication Services**. Choose the resource group and a name, then create it.
+2. Open it > **Provision domains** > **Add domain**:
+   - **Azure managed domain**: one click, gives a `*.azurecomm.net` sender. Good for a first test (low sending limits).
+   - **Custom domain** (for example `onekarma.ai`): enter the domain, then add the TXT (domain verification), SPF and the two DKIM CNAME records shown in the portal at your DNS provider, and select **Verify**. Wait until the domain and SPF/DKIM show **Verified**.
+3. Open the domain > **MailFrom addresses** (or **Sender usernames**) and pick the sender, for example `noreply@onekarma.ai` (`DoNotReply@<guid>.azurecomm.net` for the managed domain).
+4. Portal > **Create a resource** > **Communication Services**. Create it in the same resource group.
+5. Open the Communication Service > **Email** > **Domains** > **Connect domain**, and select the domain from step 2.
+
+### 11.2 App Service settings
+
+| Setting | Value |
+|---|---|
+| `EMAIL_SENDER` | The sender address from step 3, for example `noreply@onekarma.ai`. Required. |
+| `ACS_EMAIL_CONNECTION_STRING` | Communication Service > **Keys** > **Connection string**. A secret: set it only as an App Service setting, never in the repository. |
+| `ACS_EMAIL_ENDPOINT` | Communication Service > **Overview** endpoint, `https://<name>.communication.azure.com`. Used only when the connection string is empty. |
+
+Use one of the two credentials:
+
+- **Connection string (simplest).** Set `ACS_EMAIL_CONNECTION_STRING` and `EMAIL_SENDER`.
+- **Managed identity (no secret).** Set `ACS_EMAIL_ENDPOINT` and `EMAIL_SENDER`, leave the connection string empty, and give the web app's system-assigned identity a role on the Communication Service: Communication Service > **Access control (IAM)** > **Add role assignment** > role **Contributor** (or a custom role that includes `Microsoft.Communication/CommunicationServices/Write`) > assign to **Managed identity** > the App Service. Role changes can take a few minutes.
+
+CLI:
+
+```bash
+az webapp config appsettings set -g rg-booking -n <webAppName> --settings \
+  EMAIL_SENDER="noreply@onekarma.ai" \
+  ACS_EMAIL_CONNECTION_STRING="<connection string from the portal>"
+```
+
+For the managed identity option use `ACS_EMAIL_ENDPOINT="https://<name>.communication.azure.com"` instead of the connection string.
+
+> **Re-running the Bicep deployment.** The template defines the App Service settings as a full list, so a re-run of `scripts/deploy.sh` or `deploy.ps1` resets any setting that is not in the template. The template can carry `EMAIL_SENDER` and `ACS_EMAIL_ENDPOINT` (Bicep parameters `emailSender` and `acsEmailEndpoint`, empty by default), but it never carries `ACS_EMAIL_CONNECTION_STRING`. After a re-provision, set the connection string again (or use the managed identity option with the two Bicep parameters passed). The GitHub Actions workflow only deploys code and does not touch App Service settings.
+
+Optionally, in Admin > Profile, set **Notification email** to send admin copies to one address. If empty, they go to every admin user of the tenant.
+
+### 11.3 Restart
+
+```bash
+az webapp restart -g rg-booking -n <webAppName>
+```
+
+Settings are read at startup, so the restart is required.
+
+### 11.4 Verify
+
+1. Make a test booking on `https://booking.onekarma.ai/book/<slug>` with an email address you can read. Make sure the provider has a contact email.
+2. Check the inboxes of the customer, the provider and the admin (or the notification email). Check the spam folder on first use.
+3. In Admin > Bookings click **Remind** on the booking. A second message goes to each party. A second click within a minute shows "A reminder was sent recently. Try again in a minute."
+4. If nothing arrives, open App Service > **Log stream**. "email not configured" means a setting is empty or the app was not restarted. A send error shows the exception type and booking id (the connection string is never logged). Also check the domain is verified and connected (11.1) and, for managed identity, the role assignment (11.2).

@@ -102,6 +102,40 @@ def test_repository_list_accepted_by_strict_container(
     asyncio.run(go())
 
 
+def test_reset_legacy_accepted_by_strict_container():
+    from app.db import CONTAINER_NAMES, Repositories
+    from scripts.reset_legacy import reset_all
+
+    async def go():
+        repos = Repositories(
+            **{n: StrictContainer(make_fake_container(n)) for n in CONTAINER_NAMES}
+        )
+        tid = str(ObjectId())
+        await repos.tenants.create_item({"id": tid, "tenant_id": tid, "tenant_slug": "a", "name": "A"})
+        bid = str(ObjectId())
+        await repos.bookings.create_item({"id": bid, "tenant_id": tid})
+        await repos.slot_claims.create_item({"id": "c:1", "tenant_id": tid, "booking_id": bid})
+        reports = await reset_all(repos, confirm=True)
+        assert reports[0].errors == 0 and reports[0].deleted["bookings"] == 1
+        assert reports[0].claims_deleted == 1 and reports[0].provider_created
+
+    asyncio.run(go())
+
+
+def test_reset_legacy_query_items_calls_use_keywords():
+    import ast
+    import pathlib
+
+    import scripts.reset_legacy as mod
+
+    tree = ast.parse(pathlib.Path(mod.__file__).read_text(encoding="utf-8"))
+    calls = [n for n in ast.walk(tree)
+             if isinstance(n, ast.Call) and getattr(n.func, "attr", None) == "query_items"]
+    assert calls
+    for c in calls:
+        assert not c.args and "query" in {k.arg for k in c.keywords}
+
+
 @SETTINGS
 @given(
     slugs=st.lists(st.sampled_from(["a", "b", "acme", "x1"]), max_size=4, unique=True),

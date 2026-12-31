@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable
 
 from azure.core import MatchConditions
 from azure.cosmos.exceptions import (
@@ -32,6 +32,39 @@ class AlreadyCancelled(Exception):
 
 class BookingNotFound(Exception):
     pass
+
+
+class AlreadyConfirmed(Exception):
+    pass
+
+
+class CancelledNotConfirmable(Exception):
+    pass
+
+
+class CancelledNotRemindable(Exception):
+    pass
+
+
+class RemindTooSoon(Exception):
+    pass
+
+
+REMIND_INTERVAL = timedelta(seconds=60)
+
+_confirmed_listeners: list[Callable[[dict[str, Any]], None]] = []
+
+
+def on_booking_confirmed(booking: dict[str, Any]) -> None:
+    """Trigger point for confirmation emails: calls every registered listener.
+
+    A listener error is logged and does not stop the remaining listeners.
+    """
+    for listener in list(_confirmed_listeners):
+        try:
+            listener(booking)
+        except Exception:
+            logger.exception("booking confirmed listener failed")
 
 
 class BookingService:
@@ -154,8 +187,85 @@ class BookingService:
         updated = from_item(saved)
         start = doc["start_datetime"]
         buf = doc.get("buffer_end_datetime") or doc["end_datetime"]
-        resource_id = doc.get("resource_id")
+        resource_id = doc.get("provider_id") or doc.get("resource_id")
         await self._release(
             tenant_id, [claim_id(resource_id, c) for c in claim_cells(start, buf)]
         )
         return updated
+
+    async def confirm_booking(
+        self, tenant_id: ObjectId, booking_id: ObjectId, admin_id: ObjectId
+    ) -> dict[str, Any]:
+        pk = str(tenant_id)
+        try:
+            raw = await self.bookings.read_item(str(booking_id), pk)
+        except CosmosResourceNotFoundError:
+            raise BookingNotFound()
+        doc = from_item(raw)
+        self._check_confirmable(doc)
+        etag = raw.get("_etag")
+        doc["status"] = "confirmed"
+        doc["confirmed_at"] = datetime.now(timezone.utc)
+        doc["confirmed_by"] = admin_id
+        try:
+            saved = await self.bookings.replace_item(
+                str(booking_id),
+                to_item(doc),
+                etag=etag,
+                match_condition=MatchConditions.IfNotModified,
+            )
+        except CosmosAccessConditionFailedError:
+            try:
+                current = from_item(await self.bookings.read_item(str(booking_id), pk))
+            except CosmosResourceNotFoundError:
+                raise BookingNotFound()
+            self._check_confirmable(current)
+            raise AlreadyConfirmed()  # unexpected: still pending after a conflict
+        except CosmosResourceNotFoundError:
+            raise BookingNotFound()
+        updated = from_item(saved)
+        try:
+            on_booking_confirmed(updated)
+        except Exception:
+            logger.exception("on_booking_confirmed hook failed for %s", booking_id)
+        return updated
+
+    async def mark_reminded(
+        self, tenant_id: ObjectId, booking_id: ObjectId, now: datetime
+    ) -> dict[str, Any]:
+        """Record a reminder; allow at most one per REMIND_INTERVAL (etag-guarded)."""
+        pk = str(tenant_id)
+        try:
+            raw = await self.bookings.read_item(str(booking_id), pk)
+        except CosmosResourceNotFoundError:
+            raise BookingNotFound()
+        doc = from_item(raw)
+        if doc.get("status") == "cancelled":
+            raise CancelledNotRemindable()
+        last = doc.get("last_reminded_at")
+        if isinstance(last, datetime):
+            if last.tzinfo is None:
+                last = last.replace(tzinfo=timezone.utc)
+            if now - last < REMIND_INTERVAL:
+                raise RemindTooSoon()
+        doc["last_reminded_at"] = now
+        try:
+            saved = await self.bookings.replace_item(
+                str(booking_id),
+                to_item(doc),
+                etag=raw.get("_etag"),
+                match_condition=MatchConditions.IfNotModified,
+            )
+        except CosmosAccessConditionFailedError:
+            raise RemindTooSoon()
+        except CosmosResourceNotFoundError:
+            raise BookingNotFound()
+        return from_item(saved)
+
+    @staticmethod
+    def _check_confirmable(doc: dict[str, Any]) -> None:
+        status = doc.get("status")
+        if status == "confirmed":
+            raise AlreadyConfirmed()
+        if status == "cancelled":
+            raise CancelledNotConfirmable()

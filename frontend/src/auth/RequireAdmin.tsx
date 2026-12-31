@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useIsAuthenticated, useMsal } from "@azure/msal-react";
 import { InteractionStatus } from "@azure/msal-browser";
+import { LoadingState } from "@/components/LoadingState";
 import { startLogin } from "./useAuthToken";
 
 /** Route guard: renders children when signed in, otherwise triggers Entra login. */
@@ -14,6 +15,6 @@ export function RequireAdmin({ children }: { children: ReactNode }) {
     }
   }, [isAuthenticated, inProgress, instance]);
 
-  if (!isAuthenticated) return <p className="p-4">Signing in…</p>;
+  if (!isAuthenticated) return <LoadingState label="Signing in…" className="p-4" />;
   return <>{children}</>;
 }

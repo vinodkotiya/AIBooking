@@ -56,7 +56,7 @@ async def seed_service(repos: Repositories, tenant_id: ObjectId, **fields) -> Ob
 
 
 async def seed_provider(repos: Repositories, tenant_id: ObjectId, **fields) -> ObjectId:
-    doc = {"name": "Provider", "weekly_hours": [], **fields}
+    doc = {"name": "Provider", "weekly_hours": [], "active": True, **fields}
     return await repos.scoped("services", tenant_id, "provider").insert(doc)
 
 
@@ -89,3 +89,23 @@ async def seed_booking(
 async def seed_availability(repos: Repositories, tenant_id: ObjectId, **fields) -> ObjectId:
     """``fields`` needs date, start_time, end_time, type and service_id or provider_id."""
     return await repos.scoped("availability", tenant_id).insert(dict(fields))
+
+
+async def seed_service_v2(
+    repos: Repositories, tenant_id: ObjectId, provider_id: ObjectId, **fields
+) -> ObjectId:
+    """Insert a schema-v2 service (provider-owned, with duration_prices)."""
+    doc = {
+        "provider_id": provider_id,
+        "name": "Consult",
+        "description": "",
+        "booking_type": "free",
+        "session_type": "online",
+        "meeting_link": "https://meet.example/x",
+        "duration_prices": [
+            {"duration_minutes": d, "price": Decimal("0")} for d in (15, 30, 45, 60)
+        ],
+        "active": True,
+        **fields,
+    }
+    return await repos.scoped("services", tenant_id, "service").insert(doc)

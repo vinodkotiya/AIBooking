@@ -15,7 +15,7 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 
 from app.ratelimit import default_limiter
 from tests.conftest import make_repos
-from tests.seed import seed_service, seed_tenant
+from tests.seed import seed_provider, seed_service_v2, seed_tenant
 
 ZONES = ["UTC", "America/New_York", "Europe/Berlin", "Asia/Kolkata", "Australia/Sydney"]
 WINDOW_START = time(9, 0)
@@ -46,31 +46,34 @@ def _setup(tz_name: str, duration: int, buffer: int, booking_type: str):
 
     async def seed():
         tid = await seed_tenant(repos, "acme", tz=tz_name, name="T")
-        sid = await seed_service(
-            repos,
-            tid,
+        pid = await seed_provider(
+            repos, tid, name="Pat", buffer_minutes=buffer,
+            weekly_hours=[
+                {"weekday": d, "start": "09:00:00", "end": "17:00:00"} for d in range(7)
+            ],
+        )
+        sid = await seed_service_v2(
+            repos, tid, pid,
             name="Svc",
             description="d",
-            durations=[duration],
-            buffer_minutes=buffer,
-            price=Decimal("10") if prepay else Decimal("0"),
+            duration_prices=[
+                {"duration_minutes": duration, "price": Decimal("10") if prepay else Decimal("0")}
+            ],
             booking_type=booking_type,
             session_type="in_person",
             meeting_link=None,
             location="Room 1",
             payment_url="https://pay.example.com/x" if prepay else None,
-            weekly_hours=[
-                {"weekday": d, "start": "09:00:00", "end": "17:00:00"} for d in range(7)
-            ],
         )
-        return tid, sid
-
-    tenant_id, service_id = asyncio.run(seed())
+        return tid, pid, sid
+    tenant_id, provider_id, service_id = asyncio.run(seed())
+    repos.provider_id = provider_id
     return repos, make_client(repos), tenant_id, service_id
 
-def _body(service_id, start: datetime, duration: int, as_utc: bool):
+def _body(provider_id, service_id, start: datetime, duration: int, as_utc: bool):
     shown = start.astimezone(UTC) if as_utc else start
     return {
+        "provider_id": str(provider_id),
         "service_id": str(service_id),
         "start_datetime": shown.isoformat(),
         "duration": duration,
@@ -113,7 +116,7 @@ def test_property_9_valid_slot_creates_booking(
 
     before = datetime.now(UTC)
     resp = client.post(
-        "/api/public/tenants/acme/bookings", json=_body(service_id, start, duration, as_utc)
+        "/api/public/tenants/acme/bookings", json=_body(repos.provider_id, service_id, start, duration, as_utc)
     )
     after = datetime.now(UTC)
     assert resp.status_code == 201, resp.text
@@ -130,6 +133,11 @@ def test_property_9_valid_slot_creates_booking(
     created = doc["created_at"]
     assert created.utcoffset() == timedelta(0)
     assert before - timedelta(seconds=1) <= created <= after + timedelta(seconds=1)
+    assert doc["provider_id"] == repos.provider_id
+    assert doc["service_id"] == service_id
+    assert doc["duration_minutes"] == duration
+    assert doc["currency"] == "CAD"
+    assert doc["schema_version"] == 2
     if booking_type == "free":
         assert doc["status"] == "confirmed"
     else:
@@ -164,7 +172,7 @@ def test_property_9_non_slot_start_returns_409_and_stores_nothing(
         return
 
     resp = client.post(
-        "/api/public/tenants/acme/bookings", json=_body(service_id, start, duration, as_utc)
+        "/api/public/tenants/acme/bookings", json=_body(repos.provider_id, service_id, start, duration, as_utc)
     )
     assert resp.status_code == 409, resp.text
     assert _all_bookings(repos, tenant_id) == []

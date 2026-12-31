@@ -1,30 +1,26 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { AlertCircle } from "lucide-react";
 import { useSignIn } from "./useSignIn";
 
 export default function AuthButtons() {
   const { signIn, error } = useSignIn();
 
   return (
-    <div>
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <button
-          type="button"
-          onClick={signIn}
-          className="min-h-[44px] min-w-[44px] rounded-lg bg-indigo-600 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-        >
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <Button type="button" size="lg" onClick={signIn} className="min-h-11 min-w-11">
           Get started
-        </button>
-        <button
-          type="button"
-          onClick={signIn}
-          className="min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 bg-white px-6 py-3 text-base font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-        >
+        </Button>
+        <Button type="button" size="lg" variant="outline" onClick={signIn} className="min-h-11 min-w-11">
           Sign in
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
-          {error}
-        </p>
+        <Alert variant="destructive">
+          <AlertCircle />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
     </div>
   );

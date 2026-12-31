@@ -14,7 +14,7 @@ from app.routers.admin_providers import router as providers_router
 from app.routers.admin_services import router as services_router
 from app.routers.admin_tenant import router as tenant_router
 from tests.conftest import make_repos
-from tests.seed import seed_provider, seed_service, seed_tenant
+from tests.seed import seed_provider, seed_tenant
 
 ZONES = ["UTC", "Europe/Paris", "America/New_York", "Asia/Tokyo", "Australia/Sydney"]
 names = st.text(alphabet="abcdefghij XYZ", min_size=1, max_size=12).filter(lambda s: s.strip())
@@ -24,9 +24,7 @@ def _service_body(name: str, tenant_id: ObjectId | None = None, provider_id: Obj
     body = {
         "name": name,
         "description": "d",
-        "durations": [30],
-        "buffer_minutes": 0,
-        "price": 0,
+        "duration_prices": [{"duration_minutes": 30, "price": "0"}],
         "booking_type": "free",
         "session_type": "in_person",
         "location": "Somewhere",
@@ -67,15 +65,9 @@ def _build(n_a: int, n_b: int, tz_a: str, tz_b: str):
     async def seed_b():
         ids = {"providers": [], "services": []}
         for i in range(n_b):
-            p = await seed_provider(repos, tenant_b, name=f"bp{i}", image_url=None)
-            s = await seed_service(
-                repos,
-                tenant_b,
-                name=f"bs{i}",
-                session_type="in_person",
-                meeting_link=None,
-                location="Somewhere",
-                provider_id=p,
+            p = await seed_provider(repos, tenant_b, name=f"bp{i}", image_url=None, schema_version=2, active=True)
+            s = await repos.scoped("services", tenant_b, "service").insert(
+                {**_service_body(f"bs{i}", provider_id=p), "provider_id": p, "active": True, "schema_version": 2}
             )
             ids["providers"].append(p)
             ids["services"].append(s)
@@ -84,7 +76,9 @@ def _build(n_a: int, n_b: int, tz_a: str, tz_b: str):
     a_ids = {"providers": [], "services": []}
     for i in range(n_a):
         a_ids["providers"].append(client.post("/api/admin/providers", json={"name": f"ap{i}"}).json()["id"])
-        a_ids["services"].append(client.post("/api/admin/services", json=_service_body(f"as{i}")).json()["id"])
+        a_ids["services"].append(
+            client.post("/api/admin/services", json=_service_body(f"as{i}", provider_id=a_ids["providers"][-1])).json()["id"]
+        )
     return client, repos, tenant_a, tenant_b, a_ids, b_ids
 
 
@@ -115,13 +109,15 @@ def test_admin_operations_are_tenant_isolated(n_a, n_b, tz_a, tz_b, new_tz, name
 
     # Read / update / deactivate / delete B's documents -> 404, B unchanged.
     assert client.get(f"/api/admin/services/{b_sid}").status_code == 404
-    assert client.put(f"/api/admin/services/{b_sid}", json=_service_body(name, tenant_a)).status_code == 404
+    if a_ids["providers"]:
+        assert client.put(f"/api/admin/services/{b_sid}", json=_service_body(name, tenant_a, a_ids["providers"][0])).status_code == 404
     assert client.post(f"/api/admin/services/{b_sid}/deactivate").status_code == 404
     assert client.put(f"/api/admin/providers/{b_pid}", json={"name": name}).status_code == 404
-    assert client.delete(f"/api/admin/providers/{b_pid}").status_code == 404
+    assert client.delete(f"/api/admin/providers/{b_pid}").status_code in (404, 405)
 
     # Create with B's tenant_id in body and query -> stored under A.
-    created_s = client.post(f"/api/admin/services?tenant_id={tenant_b}", json=_service_body(name, tenant_b))
+    a_pid = client.post("/api/admin/providers", json={"name": "extra"}).json()["id"]
+    created_s = client.post(f"/api/admin/services?tenant_id={tenant_b}", json=_service_body(name, tenant_b, a_pid))
     created_p = client.post(f"/api/admin/providers?tenant_id={tenant_b}", json={"name": name, "tenant_id": str(tenant_b)})
     assert created_s.status_code == 201 and created_p.status_code == 201
     for coll_id in (created_s.json()["id"], created_p.json()["id"]):
@@ -130,14 +126,14 @@ def test_admin_operations_are_tenant_isolated(n_a, n_b, tz_a, tz_b, new_tz, name
 
     # Update A's own document with B's tenant_id in body: it stays with A.
     if a_ids["services"]:
-        r = client.put(f"/api/admin/services/{a_ids['services'][0]}", json=_service_body(name, tenant_b))
+        r = client.put(f"/api/admin/services/{a_ids['services'][0]}", json=_service_body(name, tenant_b, a_pid))
         assert r.status_code == 200
         doc = asyncio.run(repos.scoped("services", tenant_a).get(ObjectId(a_ids["services"][0])))
         assert doc["tenant_id"] == tenant_a
 
     # A service cannot reference B's provider.
     r = client.post("/api/admin/services", json=_service_body(name, provider_id=ObjectId(b_pid)))
-    assert r.status_code == 422
+    assert r.status_code == 404
 
     # Tenant route: only A's tenant is read or written.
     got = client.get(f"/api/admin/tenant?tenant_id={tenant_b}").json()

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { toBookingRow } from "./bookingRow";
+import { toBookingRow, statusBadgeClass } from "./bookingRow";
+import { formatPrice } from "./format";
 
 const ZONES = [
   "UTC",
@@ -73,6 +74,34 @@ describe("bookingRow", () => {
     );
   });
 
+  it("shows provider, duration, price in snapshot currency and booking type label", () => {
+    const base = {
+      id: "1",
+      customer_name: "C",
+      customer_email: "c@x.io",
+      customer_phone: "1",
+      start_datetime: "2025-03-10T13:30:00Z",
+      status: "confirmed",
+    };
+    const row = toBookingRow(
+      { ...base, provider_name: "Dr A", service_name: "Cut", booking_type: "prepay", duration_minutes: 45, price: "30.00", currency: "CAD" },
+      "UTC",
+    );
+    expect(row.providerName).toBe("Dr A");
+    expect(row.duration).toBe("45 min");
+    expect(row.price).toBe(formatPrice("30.00", "CAD"));
+    expect(row.bookingType).toBe("Prepay");
+
+    const free = toBookingRow({ ...base, provider_name: null, service_name: null, booking_type: "free", price: "0" }, "UTC");
+    expect(free.providerName).toBe("—");
+    expect(free.serviceName).toBe("—");
+    expect(free.price).toBe("Free");
+    expect(free.bookingType).toBe("Free Appointment Booking (Pay Later)");
+
+    const none = toBookingRow({ ...base, service_name: "S", booking_type: null }, "UTC");
+    expect(none.bookingType).toBe("");
+  });
+
   it("renders a known instant in the tenant timezone", () => {
     const row = toBookingRow(
       {
@@ -87,5 +116,19 @@ describe("bookingRow", () => {
       "America/New_York",
     );
     expect(row.startTime).toBe("Mar 10, 2025, 9:30 AM");
+  });
+});
+
+describe("statusBadgeClass", () => {
+  // Feature: admin-confirm-booking, Property 7: pending badge is amber
+  it("uses amber (light and dark) for pending and distinct classes for other statuses", () => {
+    const pending = statusBadgeClass("pending");
+    expect(pending).toContain("bg-amber-100");
+    expect(pending).toContain("dark:");
+    const confirmed = statusBadgeClass("confirmed");
+    const cancelled = statusBadgeClass("cancelled");
+    expect(confirmed).not.toContain("amber");
+    expect(cancelled).not.toContain("amber");
+    expect(new Set([pending, confirmed, cancelled]).size).toBe(3);
   });
 });

@@ -22,10 +22,11 @@ OBJECT_ID_FIELDS = frozenset(
         "user_id",
         "target_tenant_id",
         "booking_id",
+        "confirmed_by",
     }
 )
 DATETIME_FIELDS = frozenset(
-    {"start_datetime", "end_datetime", "buffer_end_datetime", "created_at"}
+    {"start_datetime", "end_datetime", "buffer_end_datetime", "created_at", "confirmed_at", "last_reminded_at"}
 )
 DECIMAL_FIELDS = frozenset({"price"})
 SYSTEM_FIELDS = frozenset({"_rid", "_self", "_attachments", "_ts"})

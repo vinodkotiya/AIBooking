@@ -89,3 +89,26 @@ def test_appservice_maps_auth_params_to_app_settings():
         ("AUTH_AUDIENCES", "authAudiences"),
     ]:
         assert re.search(rf"name:\s*'{setting}',\s*value:\s*{param}\b", text), setting
+
+
+def test_appservice_maps_email_app_settings():
+    text = _strip_comments((INFRA / "modules" / "appservice.bicep").read_text(encoding="utf-8"))
+    assert re.search(r"name:\s*'ACS_EMAIL_ENDPOINT'", text)
+    assert re.search(r"name:\s*'EMAIL_SENDER'", text)
+
+
+def test_no_acs_connection_string_in_infra():
+    files = sorted(INFRA.rglob("*.bicep")) + [INFRA / "main.json"]
+    for f in files:
+        assert f.exists(), f
+        assert "ACS_EMAIL_CONNECTION_STRING" not in f.read_text(encoding="utf-8"), f
+
+
+def test_requirements_lists_azure_communication_email():
+    req = Path(__file__).resolve().parents[1] / "requirements.txt"
+    names = [
+        re.split(r"[<>=!~\[; ]", ln.strip(), maxsplit=1)[0].lower()
+        for ln in req.read_text(encoding="utf-8").splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    assert "azure-communication-email" in names

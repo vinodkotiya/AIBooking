@@ -1,0 +1,486 @@
+{
+  "pbtResults": {
+    "1.11 Write property tests for recipients and delivery": {
+      "status": "passed",
+      "lastRunTimestamp": 1798749103593
+    },
+    "3.7 Write tests for provider inputs": {
+      "status": "passed",
+      "lastRunTimestamp": 1798749931110
+    },
+    "3.6 Write tests for the Bookings page": {
+      "status": "passed",
+      "lastRunTimestamp": 1798749982864
+    }
+  },
+  "executionHistory": {
+    "1.1 Settings, validation and models": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748561511
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748578958
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748774653
+      }
+    ],
+    "1.2 Email sender and templates": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748561715
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748778122
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748920368
+      }
+    ],
+    "1.3 Booking service hook, reminder and counter helper": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748561851
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748779131
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748921386
+      }
+    ],
+    "1.4 Provider and tenant admin routes": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748561982
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748779745
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748921971
+      }
+    ],
+    "1.5 Notification service and lifespan wiring": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562092
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748930933
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749034180
+      }
+    ],
+    "1.6 Public routes: counter, order and created email": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562171
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749042587
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749141038
+      }
+    ],
+    "1.7 Admin bookings routes: cancel email and remind": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562260
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749043251
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749142069
+      }
+    ],
+    "1.8 Bicep and deployment guide": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562344
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748780372
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748922581
+      }
+    ],
+    "2. Backend checkpoint": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562437
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749302729
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749781708
+      }
+    ],
+    "3.1 API clients and types": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562522
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749148641
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749297626
+      }
+    ],
+    "3.2 Bookings page: Remind and consistent buttons": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562608
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749304280
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749782650
+      }
+    ],
+    "3.3 Provider Details: display order and booking count": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562684
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749305096
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749783277
+      }
+    ],
+    "3.4 Profile: notification email": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562758
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749305962
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749784202
+      }
+    ],
+    "3.5 Providers list: booking count text": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562829
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749306263
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749784946
+      }
+    ],
+    "4. Frontend checkpoint": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562905
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749994308
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798750322949
+      }
+    ],
+    "5. Local check (user)": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748562985
+      },
+      {
+        "executionId": "cca2bc89-4dc4-4c0b-a0e0-dcb166bf2562",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798755152076
+      }
+    ],
+    "6. Deploy": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748563063
+      },
+      {
+        "executionId": "cca2bc89-4dc4-4c0b-a0e0-dcb166bf2562",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798755155594
+      }
+    ],
+    "1.9 Write property tests for templates": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748567672
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748931559
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749035162
+      }
+    ],
+    "1.10 Write property tests and examples for the sender": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748568625
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748932851
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749036196
+      }
+    ],
+    "1.11 Write property tests for recipients and delivery": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748569628
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749043781
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749142319
+      }
+    ],
+    "1.12 Write property tests for confirm hook and remind": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748570160
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749147400
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749296307
+      }
+    ],
+    "1.13 Write property tests for provider order, counter fields and tenant email": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748571623
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748933580
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749036803
+      }
+    ],
+    "1.14 Write property tests for booking routes": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748572178
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749148307
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749297308
+      }
+    ],
+    "1.15 Write smoke tests for infra and dependencies": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748573099
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748934045
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749037482
+      }
+    ],
+    "3.6 Write tests for the Bookings page": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748574123
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749790002
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749992049
+      }
+    ],
+    "3.7 Write tests for provider inputs": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748575131
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749790829
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749993040
+      }
+    ],
+    "3.8 Write unit tests for Profile, Providers list and public order": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798748575762
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749791306
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749993693
+      }
+    ],
+    "1. Backend: email, reminder, double-booking tests, provider order and counter": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749142211
+      },
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749142552
+      }
+    ],
+    "3. Frontend: Remind button, button style, provider inputs, notification email": [
+      {
+        "executionId": "50561409-d75d-41ff-accd-80e9040eda4e",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798749785423
+      }
+    ]
+  }
+}

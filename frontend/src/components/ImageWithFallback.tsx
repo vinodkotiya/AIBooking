@@ -15,7 +15,7 @@ export function ImageWithFallback({ src, alt, className = "" }: Props) {
         role="img"
         aria-label={`${alt} (image unavailable)`}
         data-testid="image-placeholder"
-        className={`flex items-center justify-center bg-gray-200 text-gray-500 ${className}`}
+        className={`flex items-center justify-center bg-muted text-muted-foreground ${className}`}
       >
         <span aria-hidden="true">No image</span>
       </div>

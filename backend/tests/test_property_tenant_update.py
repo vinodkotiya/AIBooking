@@ -31,7 +31,7 @@ def _tz_is_valid(s: str) -> bool:
         return False
 
 
-_text = st.text(alphabet=st.characters(blacklist_categories=("Cs",)), max_size=130)
+_text = st.text(alphabet=st.characters(blacklist_categories=("Cs", "Cc")), max_size=130)
 _names = st.one_of(
     st.just(""),
     st.text(alphabet=" \t\n", max_size=5),

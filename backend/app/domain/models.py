@@ -16,6 +16,7 @@ from pydantic import (
     EmailStr,
     Field,
     PlainSerializer,
+    StrictInt,
     StringConstraints,
     field_validator,
     model_validator,
@@ -23,6 +24,8 @@ from pydantic import (
 from pydantic_core import core_schema
 
 from app.domain import validation as rules
+from app.domain.currency import validate_currency
+from app.domain.schema import SCHEMA_VERSION
 from app.repo import codec
 
 
@@ -47,7 +50,22 @@ class _ObjectIdAnnotation:
 
 PyObjectId = Annotated[ObjectId, _ObjectIdAnnotation]
 NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-Duration = Literal[15, 30, 45, 60]
+Duration = Literal[15, 30, 45, 60, 90, 120]
+ThemeName = Literal["neutral", "wellness", "warm"]
+
+
+def validate_provider_label(v: str) -> str:
+    """Trim; 1-30 chars; letters, spaces, hyphens, apostrophes; at least one letter."""
+    if not isinstance(v, str):
+        raise ValueError("provider_label must be a string")
+    v = v.strip()
+    if not 1 <= len(v) <= 30:
+        raise ValueError("provider_label must be 1 to 30 characters")
+    if not any(c.isalpha() for c in v):
+        raise ValueError("provider_label must contain a letter")
+    if not all(c.isalpha() or c in " -'’" for c in v):
+        raise ValueError("provider_label may contain only letters, spaces, hyphens and apostrophes")
+    return v
 
 
 def _to_item(value: dict[str, Any]) -> dict[str, Any]:
@@ -100,6 +118,26 @@ class Tenant(_Document):
     name: NonEmptyStr
     tenant_slug: str
     timezone: str
+    currency: str = "CAD"
+    theme: ThemeName = "neutral"
+    provider_label: str = "Provider"
+    logo_url: str | None = None
+    notification_email: str | None = None
+
+    @field_validator("notification_email")
+    @classmethod
+    def _notification_email(cls, v: str | None) -> str | None:
+        return rules.validate_contact_email(v)
+
+    @field_validator("logo_url")
+    @classmethod
+    def _logo(cls, v: str | None) -> str | None:
+        return rules.validate_logo_url(v)
+
+    @field_validator("provider_label")
+    @classmethod
+    def _label(cls, v: str) -> str:
+        return validate_provider_label(v)
 
     @field_validator("tenant_slug")
     @classmethod
@@ -125,16 +163,51 @@ class TenantUpdateIn(_Request):
 
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None = None
     timezone: str | None = None
+    currency: str | None = None
+    theme: ThemeName | None = None
+    provider_label: str | None = None
+    logo_url: str | None = None  # empty string clears; check model_fields_set to detect "sent"
+    notification_email: str | None = None  # empty string clears; check model_fields_set
+
+    @field_validator("notification_email")
+    @classmethod
+    def _notification_email(cls, v: str | None) -> str | None:
+        return rules.validate_contact_email(v)
+
+    @field_validator("logo_url")
+    @classmethod
+    def _logo(cls, v: str | None) -> str | None:
+        return rules.validate_logo_url(v)
+
+    @field_validator("provider_label")
+    @classmethod
+    def _label(cls, v: str | None) -> str | None:
+        return None if v is None else validate_provider_label(v)
 
     @field_validator("timezone")
     @classmethod
     def _tz(cls, v: str | None) -> str | None:
         return None if v is None else rules.validate_timezone(v)
 
+    @field_validator("currency")
+    @classmethod
+    def _cur(cls, v: str | None) -> str | None:
+        return None if v is None else validate_currency(v)
+
     @model_validator(mode="after")
     def _at_least_one(self):
-        if self.name is None and self.timezone is None:
-            raise ValueError("at least one of name or timezone is required")
+        if (
+            self.name is None
+            and self.timezone is None
+            and self.currency is None
+            and self.theme is None
+            and self.provider_label is None
+            and "logo_url" not in self.model_fields_set
+            and "notification_email" not in self.model_fields_set
+        ):
+            raise ValueError(
+                "at least one of name, timezone, currency, theme, provider_label, logo_url or notification_email is required"
+            )
         return self
 
 
@@ -151,32 +224,82 @@ class UserRecord(_Document):
         return v.strip().lower()
 
 
+# ------------------------------------------------------------------- providers
+
+
+class ProviderIn(_Request):
+    name: NonEmptyStr
+    image_url: str | None = None
+    description: str = ""
+    buffer_minutes: int = Field(default=0, ge=0)
+    weekly_hours: list[WeeklyWindowModel] = Field(default_factory=list)
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    display_order: StrictInt | None = Field(default=None, ge=0, le=9999)  # None = not sent
+    booking_count: StrictInt | None = Field(default=None, ge=0)  # None = not sent
+
+    @field_validator("contact_email")
+    @classmethod
+    def _contact_email(cls, v: str | None) -> str | None:
+        return rules.validate_contact_email(v)
+
+    @field_validator("contact_phone")
+    @classmethod
+    def _contact_phone(cls, v: str | None) -> str | None:
+        return rules.validate_contact_phone(v)
+
+    @model_validator(mode="after")
+    def _no_overlap(self):
+        rules.validate_weekly_hours([(w.weekday, w.start, w.end) for w in self.weekly_hours])
+        return self
+
+
+class Provider(_Document):
+    id: PyObjectId = Field(default_factory=ObjectId, alias="_id")
+    tenant_id: PyObjectId
+    kind: Literal["provider"] = "provider"
+    name: NonEmptyStr
+    image_url: str | None = None
+    description: str = ""
+    buffer_minutes: int = Field(default=0, ge=0)
+    weekly_hours: list[WeeklyWindowModel] = Field(default_factory=list)
+    contact_email: str | None = None
+    contact_phone: str | None = None
+    display_order: int = 0
+    booking_count: int = 0
+    active: bool = True
+    schema_version: int = SCHEMA_VERSION
+
+
 # -------------------------------------------------------------------- services
+
+
+class DurationPriceIn(_Request):
+    duration_minutes: Duration
+    price: Decimal = Field(ge=0)
+    hide_price: bool = False
 
 
 class ServiceIn(_Request):
     """Admin create/update body for a service. No tenant_id."""
 
+    provider_id: PyObjectId
     name: NonEmptyStr
     description: str = ""
     image_url: str | None = None
-    durations: list[Duration] = Field(min_length=1)
-    buffer_minutes: int = Field(default=0, ge=0)
-    price: Decimal = Field(ge=0)
     booking_type: Literal["free", "prepay"]
     session_type: Literal["in_person", "online"]
     meeting_link: str | None = None
     location: str | None = None
     payment_url: str | None = None
-    provider_id: PyObjectId | None = None
-    weekly_hours: list[WeeklyWindowModel] = Field(default_factory=list)
+    duration_prices: list[DurationPriceIn] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _cross_field(self):
-        rules.validate_service_rules(
-            durations=list(self.durations),
-            price=self.price,
-            buffer_minutes=self.buffer_minutes,
+        durations = [d.duration_minutes for d in self.duration_prices]
+        if len(set(durations)) != len(durations):
+            raise ValueError("duplicate duration in duration_prices")
+        rules.validate_service_conditionals(
             booking_type=self.booking_type,
             session_type=self.session_type,
             payment_url=self.payment_url,
@@ -191,23 +314,9 @@ class Service(ServiceIn, _Document):
     tenant_id: PyObjectId
     kind: Literal["service"] = "service"
     active: bool = True
+    schema_version: int = SCHEMA_VERSION
 
     model_config = ConfigDict(populate_by_name=True, extra="ignore")
-
-
-class ProviderIn(_Request):
-    name: NonEmptyStr
-    image_url: str | None = None
-
-
-class Provider(_Document):
-    id: PyObjectId = Field(default_factory=ObjectId, alias="_id")
-    tenant_id: PyObjectId
-    kind: Literal["provider"] = "provider"
-    name: NonEmptyStr
-    image_url: str | None = None
-    weekly_hours: list[WeeklyWindowModel] = Field(default_factory=list)
-
 
 # -------------------------------------------------------------------- bookings
 
@@ -215,6 +324,7 @@ class Provider(_Document):
 class BookingIn(_Request):
     """Public booking request body."""
 
+    provider_id: PyObjectId
     service_id: PyObjectId
     start_datetime: datetime
     duration: Duration
@@ -234,7 +344,12 @@ class Booking(_Document):
     id: PyObjectId = Field(default_factory=ObjectId, alias="_id")
     tenant_id: PyObjectId
     service_id: PyObjectId
-    resource_id: PyObjectId
+    resource_id: PyObjectId | None = None
+    provider_id: PyObjectId | None = None
+    duration_minutes: Duration | None = None
+    price: Decimal | None = None
+    currency: str | None = None
+    schema_version: int = SCHEMA_VERSION
     customer_name: NonEmptyStr
     customer_email: EmailStr
     customer_phone: NonEmptyStr
@@ -243,15 +358,18 @@ class Booking(_Document):
     buffer_end_datetime: datetime
     status: Literal["confirmed", "cancelled", "pending"]
     payment_url: str | None = None
+    hide_price: bool | None = None
+    last_reminded_at: datetime | None = None
     created_at: datetime
+    confirmed_at: datetime | None = None
+    confirmed_by: PyObjectId | None = None
 
 
 # ---------------------------------------------------------------- availability
 
 
 class AvailabilityEntryIn(_Request):
-    service_id: PyObjectId | None = None
-    provider_id: PyObjectId | None = None
+    provider_id: PyObjectId
     date: date
     start_time: time
     end_time: time
@@ -259,8 +377,6 @@ class AvailabilityEntryIn(_Request):
 
     @model_validator(mode="after")
     def _check(self):
-        if (self.service_id is None) == (self.provider_id is None):
-            raise ValueError("exactly one of service_id or provider_id is required")
         if self.end_time <= self.start_time:
             raise ValueError("end_time must be later than start_time")
         return self

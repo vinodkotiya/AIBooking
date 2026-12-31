@@ -21,6 +21,9 @@ CONTAINER_NAMES = (
     "registry",
 )
 
+# Containers whose scoped repos hide pre-schema_version-2 documents by default.
+CURRENT_ONLY_CONTAINERS = ("services", "availability", "bookings")
+
 
 class Repositories:
     def __init__(
@@ -42,11 +45,17 @@ class Repositories:
         self.registry = registry
 
     def scoped(
-        self, name: str, tenant_id: ObjectId, kind: str | None = None
+        self,
+        name: str,
+        tenant_id: ObjectId,
+        kind: str | None = None,
+        current_only: bool | None = None,
     ) -> TenantScopedRepository:
         if name not in CONTAINER_NAMES:
             raise ValueError(f"unknown container: {name!r}")
-        return TenantScopedRepository(getattr(self, name), tenant_id, kind)
+        if current_only is None:
+            current_only = name in CURRENT_ONLY_CONTAINERS
+        return TenantScopedRepository(getattr(self, name), tenant_id, kind, current_only)
 
     @property
     def registry_lookup(self) -> Registry:

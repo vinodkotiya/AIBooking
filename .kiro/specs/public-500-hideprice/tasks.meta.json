@@ -1,0 +1,190 @@
+{
+  "pbtResults": {
+    "2. Write bug condition exploration test (hide_price persistence)": {
+      "status": "passed",
+      "lastRunTimestamp": 1798741562469
+    },
+    "3. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1798705217868
+    },
+    "1. Write bug condition exploration test (public resilience)": {
+      "status": "passed",
+      "lastRunTimestamp": 1798741562251
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test (public resilience)": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115331
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705122237
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705282077
+      }
+    ],
+    "2. Write bug condition exploration test (hide_price persistence)": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115426
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705121752
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705282656
+      }
+    ],
+    "3. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115557
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705120734
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705284054
+      }
+    ],
+    "4.1 Add infrastructure error handler and tolerant public reads": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115687
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705284625
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798706533377
+      }
+    ],
+    "4.2 Fix hide_price persistence if task 2 found a drop": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115777
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705285239
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798706534476
+      }
+    ],
+    "4.3 Add prepay regression test and local-run notes": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115864
+      },
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798706534670
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741497478
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741536995
+      }
+    ],
+    "4.4 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705115944
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741538011
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741598125
+      }
+    ],
+    "4.5 Verify preservation tests still pass": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705116020
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741538287
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741666177
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705116093
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741666565
+      },
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798742143668
+      }
+    ],
+    "6. User re-check locally after restarting the API": [
+      {
+        "executionId": "86d0c7d7-7fe9-48c0-bcfa-ada6412c2ba1",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798705116212
+      }
+    ],
+    "4. Fix public 500 and hide_price persistence": [
+      {
+        "executionId": "2a39d4c2-5588-4097-8895-74ab75fdccfb",
+        "chatSessionId": "sess_4e4b1f5c-6461-4a5d-85bf-38875b87cdf6",
+        "timestamp": 1798741666263
+      }
+    ]
+  }
+}

@@ -93,3 +93,26 @@ def test_update_rejects_bad_name_or_empty_body():
         assert client.put("/api/admin/tenant", json=payload).status_code == 422
     assert client.put("/api/admin/tenant", json={"name": "x" * 100}).status_code == 200
     assert client.get("/api/admin/tenant").json()["name"] == "x" * 100
+
+
+def test_currency_default_update_and_invalid_leaves_unchanged():
+    """**Validates: Requirements 1.2, 1.3, 1.4**"""
+    client = _make_client()
+    assert client.get("/api/admin/tenant").json()["currency"] == "CAD"
+    resp = client.put("/api/admin/tenant", json={"currency": "EUR"})
+    assert resp.status_code == 200 and resp.json()["currency"] == "EUR"
+    for bad in ("", "eur", "EURO", "12", "US$"):
+        assert client.put("/api/admin/tenant", json={"currency": bad}).status_code == 422
+    assert client.get("/api/admin/tenant").json()["currency"] == "EUR"
+
+
+def test_theme_default_update_and_invalid_leaves_unchanged():
+    """**Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.7**"""
+    client = _make_client()
+    assert client.get("/api/admin/tenant").json()["theme"] == "neutral"
+    resp = client.put("/api/admin/tenant", json={"theme": "wellness"})
+    assert resp.status_code == 200 and resp.json()["theme"] == "wellness"
+    for bad in ("", "Warm", "dark", "other"):
+        assert client.put("/api/admin/tenant", json={"theme": bad}).status_code == 422
+    assert client.get("/api/admin/tenant").json()["theme"] == "wellness"
+    assert client.put("/api/admin/tenant", json={"theme": "warm"}).json()["theme"] == "warm"

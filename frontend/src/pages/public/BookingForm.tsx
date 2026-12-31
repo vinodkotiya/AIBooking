@@ -1,9 +1,26 @@
 import { useState, type FormEvent } from "react";
 import { ConflictError, RateLimitError, ValidationError } from "../../api/client";
-import { createBooking, type BookingResponse } from "../../api/publicApi";
+import {
+  createBooking,
+  type BookingResponse,
+  type PublicProvider,
+  type PublicService,
+  type PublicTenant,
+} from "../../api/publicApi";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { formatSlotTime } from "../../lib/format";
 import { validateBookingForm, type BookingFormErrors } from "../../lib/validation";
-import type { SelectedSlot } from "./ServiceDetail";
+
+export interface SelectedSlot {
+  provider: PublicProvider;
+  service: PublicService;
+  tenant: PublicTenant;
+  duration: number;
+  /** Slot start as returned by the API (ISO with offset). */
+  startIso: string;
+}
 
 interface Props {
   slug: string;
@@ -40,6 +57,7 @@ export function BookingForm({ slug, selection, onBooked, onConflict, onBack }: P
     setSubmitting(true);
     try {
       const booking = await createBooking(slug, {
+        provider_id: selection.provider.id,
         service_id: selection.service.id,
         start_datetime: selection.startIso,
         duration: selection.duration,
@@ -69,70 +87,57 @@ export function BookingForm({ slug, selection, onBooked, onConflict, onBack }: P
     }
   }
 
-  const input = "min-h-[44px] w-full rounded border border-gray-300 px-3";
   const tz = selection.tenant.timezone;
+  const fields = [
+    { id: "bf-name", label: "Name", key: "name", type: "text", autoComplete: "name", value: name, set: setName },
+    { id: "bf-email", label: "Email", key: "email", type: "email", autoComplete: "email", value: email, set: setEmail },
+    { id: "bf-phone", label: "Phone", key: "phone", type: "tel", autoComplete: "tel", value: phone, set: setPhone },
+  ] as const;
   return (
     <main className="mx-auto w-full max-w-screen-sm overflow-x-hidden p-4">
       {onBack && (
-        <button type="button" className="mb-3 min-h-[44px] min-w-[44px] px-2 text-blue-700" onClick={onBack}>
+        <Button type="button" variant="ghost" className="mb-3 min-h-11 min-w-11 px-2" onClick={onBack}>
           ← Back
-        </button>
+        </Button>
       )}
       <h1 className="text-2xl font-bold">{selection.service.name}</h1>
-      <p className="mt-1 text-gray-700">
+      <p className="mt-1 text-muted-foreground">with {selection.provider.name}</p>
+      <p className="mt-1 text-muted-foreground">
         {formatSlotTime(selection.startIso, tz)} ({tz}), {selection.duration} min
       </p>
 
       <form className="mt-4 space-y-4" onSubmit={handleSubmit} noValidate>
-        <div>
-          <label htmlFor="bf-name" className="mb-1 block font-medium">Name</label>
-          <input
-            id="bf-name"
-            className={input}
-            value={name}
-            autoComplete="name"
-            aria-invalid={!!errors.name}
-            aria-describedby={errors.name ? "bf-name-err" : undefined}
-            onChange={(e) => setName(e.target.value)}
-          />
-          {errors.name && <p id="bf-name-err" role="alert" className="text-sm text-red-700">{errors.name}</p>}
-        </div>
-        <div>
-          <label htmlFor="bf-email" className="mb-1 block font-medium">Email</label>
-          <input
-            id="bf-email"
-            type="email"
-            className={input}
-            value={email}
-            autoComplete="email"
-            aria-invalid={!!errors.email}
-            aria-describedby={errors.email ? "bf-email-err" : undefined}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          {errors.email && <p id="bf-email-err" role="alert" className="text-sm text-red-700">{errors.email}</p>}
-        </div>
-        <div>
-          <label htmlFor="bf-phone" className="mb-1 block font-medium">Phone</label>
-          <input
-            id="bf-phone"
-            type="tel"
-            className={input}
-            value={phone}
-            autoComplete="tel"
-            aria-invalid={!!errors.phone}
-            aria-describedby={errors.phone ? "bf-phone-err" : undefined}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          {errors.phone && <p id="bf-phone-err" role="alert" className="text-sm text-red-700">{errors.phone}</p>}
-        </div>
-        {formError && <p role="alert" className="text-red-700">{formError}</p>}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="min-h-[44px] min-w-[44px] w-full rounded bg-blue-600 px-4 text-white disabled:opacity-60"
-        >
+        {fields.map((f) => {
+          const err = errors[f.key];
+          return (
+            <div key={f.id} className="space-y-2">
+              <Label htmlFor={f.id}>{f.label}</Label>
+              <Input
+                id={f.id}
+                type={f.type}
+                className="min-h-11"
+                value={f.value}
+                autoComplete={f.autoComplete}
+                aria-invalid={!!err}
+                aria-describedby={err ? `${f.id}-err` : undefined}
+                onChange={(e) => f.set(e.target.value)}
+              />
+              {err && (
+                <p id={`${f.id}-err`} role="alert" className="text-sm text-destructive">
+                  {err}
+                </p>
+              )}
+            </div>
+          );
+        })}
+        {formError && (
+          <p role="alert" className="text-sm text-destructive">
+            {formError}
+          </p>
+        )}
+        <Button type="submit" disabled={submitting} className="min-h-11 min-w-11 w-full">
           {submitting ? "Booking…" : "Book"}
-        </button>
+        </Button>
       </form>
     </main>
   );
