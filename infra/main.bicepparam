@@ -16,3 +16,8 @@ param entraClientId = ''
 param authIssuers = ''
 param authJwksUrl = ''
 param authAudiences = ''
+
+// Optional booking email settings (EMAIL_SENDER, ACS_EMAIL_ENDPOINT).
+// See docs/DEPLOYMENT.md section 11. The connection string is never set here.
+param acsEmailEndpoint = ''
+param emailSender = ''

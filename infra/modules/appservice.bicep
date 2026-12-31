@@ -38,6 +38,12 @@ param authJwksUrl string = ''
 @description('Optional comma-separated list of accepted token audiences (AUTH_AUDIENCES).')
 param authAudiences string = ''
 
+@description('Optional ACS Email endpoint (ACS_EMAIL_ENDPOINT), used with the managed identity. Empty keeps email off unless set by hand.')
+param acsEmailEndpoint string = ''
+
+@description('Optional sender address for booking emails (EMAIL_SENDER), for example noreply@onekarma.ai.')
+param emailSender string = ''
+
 // Free/Shared tiers do not support Always On.
 var alwaysOnSupported = !contains(['F1', 'FREE', 'D1', 'SHARED'], toUpper(sku))
 
@@ -78,6 +84,8 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'AUTH_ISSUERS', value: authIssuers }
         { name: 'AUTH_JWKS_URL', value: authJwksUrl }
         { name: 'AUTH_AUDIENCES', value: authAudiences }
+        { name: 'ACS_EMAIL_ENDPOINT', value: acsEmailEndpoint }
+        { name: 'EMAIL_SENDER', value: emailSender }
         { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: 'true' }
       ]
     }

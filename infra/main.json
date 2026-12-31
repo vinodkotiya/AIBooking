@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.50.24.23643",
-      "templateHash": "11739083701823232270"
+      "templateHash": "610318309201655666"
     }
   },
   "parameters": {
@@ -69,6 +69,20 @@
       "defaultValue": "",
       "metadata": {
         "description": "Optional comma-separated list of accepted token audiences (AUTH_AUDIENCES)."
+      }
+    },
+    "acsEmailEndpoint": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional ACS Email endpoint (ACS_EMAIL_ENDPOINT) for managed identity sending."
+      }
+    },
+    "emailSender": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Optional sender address for booking emails (EMAIL_SENDER)."
       }
     },
     "apiLocation": {
@@ -438,6 +452,12 @@
           },
           "authAudiences": {
             "value": "[parameters('authAudiences')]"
+          },
+          "acsEmailEndpoint": {
+            "value": "[parameters('acsEmailEndpoint')]"
+          },
+          "emailSender": {
+            "value": "[parameters('emailSender')]"
           }
         },
         "template": {
@@ -447,7 +467,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.50.24.23643",
-              "templateHash": "7158165685378730065"
+              "templateHash": "15396264549193324112"
             }
           },
           "parameters": {
@@ -526,6 +546,20 @@
               "metadata": {
                 "description": "Optional comma-separated list of accepted token audiences (AUTH_AUDIENCES)."
               }
+            },
+            "acsEmailEndpoint": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional ACS Email endpoint (ACS_EMAIL_ENDPOINT), used with the managed identity. Empty keeps email off unless set by hand."
+              }
+            },
+            "emailSender": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Optional sender address for booking emails (EMAIL_SENDER), for example noreply@onekarma.ai."
+              }
             }
           },
           "variables": {
@@ -595,6 +629,14 @@
                     {
                       "name": "AUTH_AUDIENCES",
                       "value": "[parameters('authAudiences')]"
+                    },
+                    {
+                      "name": "ACS_EMAIL_ENDPOINT",
+                      "value": "[parameters('acsEmailEndpoint')]"
+                    },
+                    {
+                      "name": "EMAIL_SENDER",
+                      "value": "[parameters('emailSender')]"
                     },
                     {
                       "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",

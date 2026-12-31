@@ -29,6 +29,12 @@ param authJwksUrl string = ''
 @description('Optional comma-separated list of accepted token audiences (AUTH_AUDIENCES).')
 param authAudiences string = ''
 
+@description('Optional ACS Email endpoint (ACS_EMAIL_ENDPOINT) for managed identity sending.')
+param acsEmailEndpoint string = ''
+
+@description('Optional sender address for booking emails (EMAIL_SENDER).')
+param emailSender string = ''
+
 @description('Region for the App Service plan and web app. Defaults to location.')
 param apiLocation string = location
 @description('Region for the Static Web App (limited set of regions).')
@@ -77,6 +83,8 @@ module appService 'modules/appservice.bicep' = {
     authIssuers: authIssuers
     authJwksUrl: authJwksUrl
     authAudiences: authAudiences
+    acsEmailEndpoint: acsEmailEndpoint
+    emailSender: emailSender
   }
 }
 
