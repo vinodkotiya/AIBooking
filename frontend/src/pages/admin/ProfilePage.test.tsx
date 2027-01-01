@@ -37,7 +37,7 @@ describe("ProfilePage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Saved")).toBeInTheDocument();
     const put = fetchMock.mock.calls.find(([, init]) => init?.method === "PUT")!;
-    expect(JSON.parse(put[1]!.body as string)).toEqual({ name: "New Co", timezone: "Europe/Paris", currency: "CAD", theme: "neutral", provider_label: "Provider", logo_url: "", notification_email: "" });
+    expect(JSON.parse(put[1]!.body as string)).toEqual({ name: "New Co", timezone: "Europe/Paris", currency: "CAD", theme: "neutral", provider_label: "Provider", logo_url: "", notification_email: "", business_phone: "", business_email: "", cancellation_cutoff_hours: 24 });
   });
 
   it("saves the selected Wellness theme and previews it", async () => {

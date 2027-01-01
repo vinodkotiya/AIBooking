@@ -22,8 +22,8 @@ export default function App() {
     ...publicRoutes,
   ]);
   const kind = classifyLocation(location);
-  // Landing and booking pages manage their own inner width.
-  if (kind === "landing" || kind === "booking") return element;
+  // Landing, booking and manage pages manage their own inner width.
+  if (kind === "landing" || kind === "booking" || kind === "manage") return element;
   const width = kind === "admin" ? "max-w-screen-sm md:max-w-5xl" : "max-w-screen-sm";
   return <div className={`mx-auto w-full overflow-x-hidden ${width}`}>{element}</div>;
 }

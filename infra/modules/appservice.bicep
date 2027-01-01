@@ -44,6 +44,9 @@ param acsEmailEndpoint string = ''
 @description('Optional sender address for booking emails (EMAIL_SENDER), for example noreply@onekarma.ai.')
 param emailSender string = ''
 
+@description('Public site base URL used to build manage links in emails (PUBLIC_BASE_URL).')
+param publicBaseUrl string = 'https://booking.onekarma.ai'
+
 // Free/Shared tiers do not support Always On.
 var alwaysOnSupported = !contains(['F1', 'FREE', 'D1', 'SHARED'], toUpper(sku))
 
@@ -86,6 +89,7 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'AUTH_AUDIENCES', value: authAudiences }
         { name: 'ACS_EMAIL_ENDPOINT', value: acsEmailEndpoint }
         { name: 'EMAIL_SENDER', value: emailSender }
+        { name: 'PUBLIC_BASE_URL', value: publicBaseUrl }
         { name: 'SCM_DO_BUILD_DURING_DEPLOYMENT', value: 'true' }
       ]
     }

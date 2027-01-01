@@ -16,6 +16,7 @@ from bson import ObjectId
 from app.repo.claims import claim_cells, claim_id
 from app.repo.codec import from_item, to_item
 from app.repo.container import Container
+from app.repo.manage_tokens import expiry_for
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +32,14 @@ class AlreadyCancelled(Exception):
 
 
 class BookingNotFound(Exception):
+    pass
+
+
+class RescheduleConflict(Exception):
+    pass
+
+
+class NotReschedulable(Exception):
     pass
 
 
@@ -192,6 +201,73 @@ class BookingService:
             tenant_id, [claim_id(resource_id, c) for c in claim_cells(start, buf)]
         )
         return updated
+
+    async def reschedule_booking(
+        self,
+        tenant_id: ObjectId,
+        booking_id: ObjectId,
+        resource_id: ObjectId,
+        new_start: datetime,
+        new_end: datetime,
+        new_buffer_end: datetime,
+        now: datetime,
+    ) -> dict[str, Any]:
+        """Move a live booking: claim new cells, etag replace, then release unused old cells."""
+        pk = str(tenant_id)
+        try:
+            raw = await self.bookings.read_item(str(booking_id), pk)
+        except CosmosResourceNotFoundError:
+            raise BookingNotFound()
+        doc = from_item(raw)
+        if doc.get("status") == "cancelled":
+            raise NotReschedulable()
+        old_start = doc["start_datetime"]
+        old_buf = doc.get("buffer_end_datetime") or doc["end_datetime"]
+        old_resource = doc.get("provider_id") or doc.get("resource_id") or resource_id
+        old_cells = set(claim_cells(old_start, old_buf))
+        new_cells = list(claim_cells(new_start, new_buffer_end))
+        held: list[str] = []
+        try:
+            for cell in new_cells:
+                if old_resource == resource_id and cell in old_cells:
+                    continue
+                await self._acquire(tenant_id, resource_id, cell, booking_id, now, held)
+        except SlotTaken:
+            await self._release(tenant_id, held)
+            raise RescheduleConflict()
+        except BaseException:
+            await self._release(tenant_id, held)
+            raise
+        doc["start_datetime"] = new_start
+        doc["end_datetime"] = new_end
+        doc["buffer_end_datetime"] = new_buffer_end
+        doc["rescheduled_at"] = now
+        doc["reschedule_count"] = int(doc.get("reschedule_count") or 0) + 1
+        doc["manage_expires_at"] = expiry_for(new_end)
+        try:
+            saved = await self.bookings.replace_item(
+                str(booking_id),
+                to_item(doc),
+                etag=raw.get("_etag"),
+                match_condition=MatchConditions.IfNotModified,
+            )
+        except CosmosAccessConditionFailedError:
+            await self._release(tenant_id, held)
+            raise RescheduleConflict()
+        except CosmosResourceNotFoundError:
+            await self._release(tenant_id, held)
+            raise BookingNotFound()
+        except BaseException:
+            await self._release(tenant_id, held)
+            raise
+        keep = {claim_id(resource_id, c) for c in new_cells}
+        stale = [
+            cid
+            for cid in (claim_id(old_resource, c) for c in old_cells)
+            if cid not in keep
+        ]
+        await self._release(tenant_id, stale)
+        return from_item(saved)
 
     async def confirm_booking(
         self, tenant_id: ObjectId, booking_id: ObjectId, admin_id: ObjectId

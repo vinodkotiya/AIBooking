@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 from dataclasses import dataclass
 from typing import Protocol
@@ -13,11 +14,20 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
+class EmailAttachment:
+    name: str
+    content_type: str
+    content: bytes
+
+
+@dataclass(frozen=True)
 class EmailMessage:
     to: str
     subject: str
     text: str
     html: str
+    reply_to: str | None = None
+    attachments: tuple[EmailAttachment, ...] = ()
 
 
 class EmailSender(Protocol):
@@ -66,6 +76,17 @@ class AcsEmailSender:
                 "html": message.html,
             },
         }
+        if message.reply_to:
+            payload["replyTo"] = [{"address": message.reply_to}]
+        if message.attachments:
+            payload["attachments"] = [
+                {
+                    "name": a.name,
+                    "contentType": a.content_type,
+                    "contentInBase64": base64.b64encode(a.content).decode("ascii"),
+                }
+                for a in message.attachments
+            ]
         self._get_client().begin_send(payload)
 
     async def send(self, message: EmailMessage) -> None:

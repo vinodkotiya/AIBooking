@@ -22,7 +22,12 @@ interface TenantDoc {
   provider_label?: string | null;
   logo_url?: string | null;
   notification_email?: string | null;
+  business_phone?: string | null;
+  business_email?: string | null;
+  cancellation_cutoff_hours?: number | null;
 }
+
+const DEFAULT_CUTOFF_HOURS = 24;
 
 const LABEL_EXAMPLES = ["Consultant", "Massage therapist", "Psychic reader"];
 
@@ -54,6 +59,9 @@ export default function ProfilePage() {
   const [theme, setTheme] = useState<TenantTheme>("neutral");
   const [logoUrl, setLogoUrl] = useState("");
   const [notificationEmail, setNotificationEmail] = useState("");
+  const [businessPhone, setBusinessPhone] = useState("");
+  const [businessEmail, setBusinessEmail] = useState("");
+  const [cutoffHours, setCutoffHours] = useState(String(DEFAULT_CUTOFF_HOURS));
   const [logoFailed, setLogoFailed] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -74,6 +82,9 @@ export default function ProfilePage() {
         setTheme(resolveTenantTheme(t.theme));
         setLogoUrl(t.logo_url ?? "");
         setNotificationEmail(t.notification_email ?? "");
+        setBusinessPhone(t.business_phone ?? "");
+        setBusinessEmail(t.business_email ?? "");
+        setCutoffHours(String(t.cancellation_cutoff_hours ?? DEFAULT_CUTOFF_HOURS));
       })
       .catch(() => {
         if (!controller.signal.aborted) setLoadError("Could not load your profile.");
@@ -83,15 +94,24 @@ export default function ProfilePage() {
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setSaved(false);
     setError(null);
+    const cutoffText = cutoffHours.trim();
+    const cutoff = Number(cutoffText);
+    if (cutoffText === "" || !Number.isInteger(cutoff) || cutoff < 0 || cutoff > 720) {
+      setFieldErrors({ cancellation_cutoff_hours: "Enter a whole number from 0 to 720." });
+      return;
+    }
+    setSaving(true);
     setFieldErrors({});
     try {
       const updated = await apiRequest<TenantDoc>("/admin/tenant", {
         method: "PUT",
         body: { name, timezone, currency, theme, provider_label: providerLabel.trim(), logo_url: logoUrl.trim(),
           notification_email: notificationEmail.trim(),
+          business_phone: businessPhone.trim(),
+          business_email: businessEmail.trim(),
+          cancellation_cutoff_hours: cutoff,
         },
       });
       setTenant((prev) => ({ ...(prev as TenantDoc), ...updated }));
@@ -149,6 +169,65 @@ export default function ProfilePage() {
             </p>
             {fieldErrors.notification_email && (
               <p role="alert" className="text-sm text-destructive">{fieldErrors.notification_email}</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-business-phone">Business phone</Label>
+            <Input
+              id="profile-business-phone"
+              type="tel"
+              autoComplete="tel"
+              className="min-h-11"
+              value={businessPhone}
+              maxLength={30}
+              aria-describedby="profile-business-contact-help"
+              onChange={(e) => setBusinessPhone(e.target.value)}
+            />
+            {fieldErrors.business_phone && (
+              <p role="alert" className="text-sm text-destructive">{fieldErrors.business_phone}</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-business-email">Business email</Label>
+            <Input
+              id="profile-business-email"
+              type="email"
+              autoComplete="email"
+              className="min-h-11"
+              value={businessEmail}
+              maxLength={254}
+              aria-describedby="profile-business-contact-help"
+              onChange={(e) => setBusinessEmail(e.target.value)}
+            />
+            <p id="profile-business-contact-help" className="text-sm text-muted-foreground">
+              Shown in booking emails and on the customer's manage page.
+            </p>
+            {fieldErrors.business_email && (
+              <p role="alert" className="text-sm text-destructive">{fieldErrors.business_email}</p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="profile-cutoff-hours">Cancellation / reschedule cutoff (hours)</Label>
+            <Input
+              id="profile-cutoff-hours"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={720}
+              step={1}
+              className="min-h-11"
+              value={cutoffHours}
+              aria-describedby="profile-cutoff-hours-help"
+              onChange={(e) => setCutoffHours(e.target.value)}
+            />
+            <p id="profile-cutoff-hours-help" className="text-sm text-muted-foreground">
+              Customers can cancel or reschedule online until this many hours before the start. Default 24.
+            </p>
+            {fieldErrors.cancellation_cutoff_hours && (
+              <p role="alert" className="text-sm text-destructive">{fieldErrors.cancellation_cutoff_hours}</p>
             )}
           </div>
 

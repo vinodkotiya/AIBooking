@@ -61,6 +61,16 @@ describe("classifyLocation", () => {
     );
   });
 
+  it("/manage/:token is manage", () => {
+    fc.assert(
+      fc.property(segment, fc.boolean(), (token, trailing) => {
+        const pathname = `/manage/${token}${trailing ? "/" : ""}`;
+        return classifyLocation({ pathname, search: "" }) === "manage";
+      }),
+      RUNS,
+    );
+  });
+
   it("Property 11: other paths are other, never landing", () => {
     const otherPath = fc
       .array(segment, { minLength: 1, maxLength: 3 })
@@ -69,7 +79,8 @@ describe("classifyLocation", () => {
         (p) =>
           p !== "/admin" &&
           !p.startsWith("/admin/") &&
-          !/^\/book\/[^/]+\/?$/.test(p),
+          !/^\/book\/[^/]+\/?$/.test(p) &&
+          !/^\/manage\/[^/]+\/?$/.test(p),
       );
     fc.assert(
       fc.property(otherPath, otherParams, (pathname, params) => {

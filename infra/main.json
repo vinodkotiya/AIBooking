@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.50.24.23643",
-      "templateHash": "610318309201655666"
+      "templateHash": "6150162935591771881"
     }
   },
   "parameters": {
@@ -83,6 +83,13 @@
       "defaultValue": "",
       "metadata": {
         "description": "Optional sender address for booking emails (EMAIL_SENDER)."
+      }
+    },
+    "publicBaseUrl": {
+      "type": "string",
+      "defaultValue": "https://booking.onekarma.ai",
+      "metadata": {
+        "description": "Public site base URL used to build manage links in emails (PUBLIC_BASE_URL)."
       }
     },
     "apiLocation": {
@@ -458,6 +465,9 @@
           },
           "emailSender": {
             "value": "[parameters('emailSender')]"
+          },
+          "publicBaseUrl": {
+            "value": "[parameters('publicBaseUrl')]"
           }
         },
         "template": {
@@ -467,7 +477,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.50.24.23643",
-              "templateHash": "15396264549193324112"
+              "templateHash": "15231120187377147370"
             }
           },
           "parameters": {
@@ -560,6 +570,13 @@
               "metadata": {
                 "description": "Optional sender address for booking emails (EMAIL_SENDER), for example noreply@onekarma.ai."
               }
+            },
+            "publicBaseUrl": {
+              "type": "string",
+              "defaultValue": "https://booking.onekarma.ai",
+              "metadata": {
+                "description": "Public site base URL used to build manage links in emails (PUBLIC_BASE_URL)."
+              }
             }
           },
           "variables": {
@@ -637,6 +654,10 @@
                     {
                       "name": "EMAIL_SENDER",
                       "value": "[parameters('emailSender')]"
+                    },
+                    {
+                      "name": "PUBLIC_BASE_URL",
+                      "value": "[parameters('publicBaseUrl')]"
                     },
                     {
                       "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",

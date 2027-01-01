@@ -494,3 +494,18 @@ Settings are read at startup, so the restart is required.
 2. Check the inboxes of the customer, the provider and the admin (or the notification email). Check the spam folder on first use.
 3. In Admin > Bookings click **Remind** on the booking. A second message goes to each party. A second click within a minute shows "A reminder was sent recently. Try again in a minute."
 4. If nothing arrives, open App Service > **Log stream**. "email not configured" means a setting is empty or the app was not restarted. A send error shows the exception type and booking id (the connection string is never logged). Also check the domain is verified and connected (11.1) and, for managed identity, the role assignment (11.2).
+
+### 11.5 Manage links and public base URL
+
+Booking emails contain a manage link that lets the customer view, reschedule or cancel a booking. The API builds that link from the `PUBLIC_BASE_URL` setting, so the value must be the address customers use to reach the site.
+
+- The default is `https://booking.onekarma.ai`. The Bicep parameter `publicBaseUrl` maps to the `PUBLIC_BASE_URL` App Service setting and carries the same default, so a standard deployment needs no action.
+- In production, set it only when the public site differs from the default (for example a different custom domain). Pass `publicBaseUrl` to the deployment, or set it by hand and restart the app:
+
+  ```bash
+  az webapp config appsettings set -g rg-booking -n <webAppName> --settings PUBLIC_BASE_URL="https://<your-domain>"
+  az webapp restart -g rg-booking -n <webAppName>
+  ```
+
+- For local development set `PUBLIC_BASE_URL=http://localhost:5173` in `backend/.env`.
+- **Logging.** Manage links carry a secret token in the path. Do not forward `/api/public/manage/*` request paths to shared log sinks (for example Log Analytics, Application Insights request logs or a reverse proxy access log shipped elsewhere), or filter the token out first.

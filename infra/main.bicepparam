@@ -21,3 +21,7 @@ param authAudiences = ''
 // See docs/DEPLOYMENT.md section 11. The connection string is never set here.
 param acsEmailEndpoint = ''
 param emailSender = ''
+
+// Public site base URL for manage links in emails (PUBLIC_BASE_URL).
+// See docs/DEPLOYMENT.md section 11.5.
+param publicBaseUrl = 'https://booking.onekarma.ai'

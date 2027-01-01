@@ -25,7 +25,7 @@ _QUERY_RE = re.compile(
     r"(?:\s+ORDER\s+BY\s+c\.(?P<ofield>\w+)(?:\s+(?P<odir>ASC|DESC))?)?\s*$",
     re.IGNORECASE | re.DOTALL,
 )
-_CMP_RE = re.compile(r"^c\.(\w+)\s*(!=|<=|>=|=|<|>)\s*(@\w+)$")
+_CMP_RE = re.compile(r"^(?:c\.(\w+)|LOWER\(\s*c\.(\w+)\s*\))\s*(!=|<=|>=|=|<|>)\s*(@\w+)$")
 _IN_RE = re.compile(r"^c\.(\w+)\s+IN\s*\(\s*(@\w+(?:\s*,\s*@\w+)*)\s*\)$", re.IGNORECASE)
 _OPS = {
     "=": lambda a, b: a == b,
@@ -173,7 +173,8 @@ class Fake_Container:
                 part = part.strip()
                 cm = _CMP_RE.match(part)
                 if cm:
-                    conds.append((cm.group(1), cm.group(2), param(cm.group(3))))
+                    field = cm.group(1) or f"lower:{cm.group(2)}"
+                    conds.append((field, cm.group(3), param(cm.group(4))))
                     continue
                 im = _IN_RE.match(part)
                 if im:
@@ -189,9 +190,16 @@ class Fake_Container:
     @staticmethod
     def _matches(doc: dict, conds: list) -> bool:
         for field, op, val in conds:
+            lower = field.startswith("lower:")
+            if lower:
+                field = field[len("lower:"):]
             if field not in doc:
                 return False
             cur = doc[field]
+            if lower:
+                if not isinstance(cur, str):
+                    return False
+                cur = cur.lower()
             if op == "IN":
                 if cur not in val:
                     return False

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RateLimitError } from "../../../api/client";
 import { getAvailableDates, getSlots } from "../../../api/publicApi";
+import type { AvailableDatesResponse, SlotsResponse } from "../../../api/publicApi";
 import { Button } from "@/components/ui/button";
 import { ErrorAlert } from "@/components/ErrorAlert";
 import { LoadingState } from "@/components/LoadingState";
@@ -8,7 +9,14 @@ import { formatSlotTime } from "../../../lib/format";
 import { rangeDates, todayInZone, weekdaySummary } from "../lib/dates";
 import DateStrip from "./DateStrip";
 
+/** Data sources for the picker; defaults to the public booking API. */
+export interface SlotFetchers {
+  dates: (from: string, days: number, signal?: AbortSignal) => Promise<AvailableDatesResponse>;
+  slots: (date: string, signal?: AbortSignal) => Promise<SlotsResponse>;
+}
+
 interface Props {
+  fetchers?: SlotFetchers;
   timezone?: string;
   slug: string;
   serviceId: string;
@@ -32,7 +40,7 @@ type SlotState =
   | { kind: "ready"; timezone: string; slots: string[] };
 
 /** Date strip of available dates plus the slot list for the selected date. */
-export function SlotPicker({ timezone, slug, serviceId, duration, onSelect }: Props) {
+export function SlotPicker({ timezone, slug, serviceId, duration, onSelect, fetchers }: Props) {
   const zone = timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const today = todayInZone(zone);
   const [offset, setOffset] = useState(0);
@@ -48,7 +56,10 @@ export function SlotPicker({ timezone, slug, serviceId, duration, onSelect }: Pr
     const ctrl = new AbortController();
     setDatesState({ kind: "loading" });
     setDate(null);
-    getAvailableDates(slug, serviceId, duration, from, WINDOW_DAYS, ctrl.signal)
+    (fetchers
+      ? fetchers.dates(from, WINDOW_DAYS, ctrl.signal)
+      : getAvailableDates(slug, serviceId, duration, from, WINDOW_DAYS, ctrl.signal)
+    )
       .then((r) => {
         setDatesState({ kind: "ready", dates: r.dates });
         setDate(r.dates.length > 0 ? r.dates[0] : null);
@@ -58,7 +69,7 @@ export function SlotPicker({ timezone, slug, serviceId, duration, onSelect }: Pr
           setDatesState({ kind: e instanceof RateLimitError ? "rate-limited" : "error" });
       });
     return () => ctrl.abort();
-  }, [slug, serviceId, duration, from, reload]);
+  }, [slug, serviceId, duration, from, reload, fetchers]);
 
   useEffect(() => {
     if (!date) {
@@ -67,14 +78,14 @@ export function SlotPicker({ timezone, slug, serviceId, duration, onSelect }: Pr
     }
     const ctrl = new AbortController();
     setState({ kind: "loading" });
-    getSlots(slug, serviceId, date, duration, ctrl.signal)
+    (fetchers ? fetchers.slots(date, ctrl.signal) : getSlots(slug, serviceId, date, duration, ctrl.signal))
       .then((r) => setState({ kind: "ready", timezone: r.timezone, slots: r.slots }))
       .catch((e: unknown) => {
         if (!ctrl.signal.aborted)
           setState({ kind: e instanceof RateLimitError ? "rate-limited" : "error" });
       });
     return () => ctrl.abort();
-  }, [slug, serviceId, date, duration, slotReload]);
+  }, [slug, serviceId, date, duration, slotReload, fetchers]);
 
   const btn = "min-h-[44px] min-w-[44px]";
 

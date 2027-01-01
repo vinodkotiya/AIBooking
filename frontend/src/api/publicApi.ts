@@ -96,6 +96,12 @@ export interface BookingResponse {
   meeting_link?: string | null;
   /** Present for in-person bookings. */
   location?: string | null;
+  /** Manage-link data; null when the token could not be issued. */
+  manage_token?: string | null;
+  manage_url?: string | null;
+  calendar_links?: { google: string; outlook: string; ics: string } | null;
+  booking_ref?: string;
+  customer_email?: string;
 }
 
 const base = (slug: string) => `/public/tenants/${encodeURIComponent(slug)}`;

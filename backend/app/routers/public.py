@@ -25,7 +25,13 @@ from app.domain.schema import (
 )
 from app.domain.slot_loader import available_dates, slots_for
 from app.domain.timeutil import get_zone, to_local_iso, utc_now, utc_to_local
+from app.config import get_settings
+from app.domain.manage_rules import booking_ref
+from app.email.links import CalendarEvent
+from app.email.links import calendar_links as build_calendar_links
+from app.email.links import manage_url as build_manage_url
 from app.email.notify import schedule_booking_email
+from app.repo.manage_tokens import ManageTokens, expiry_for, hash_token
 from app.ratelimit import rate_limit
 from app.repo.provider_counter import increment_booking_count
 from app.repo.booking_service import SlotTaken
@@ -263,7 +269,16 @@ async def create_booking(
         service.get("booking_type"), price, service.get("payment_url")
     )
     currency = tenant.get("currency") or "CAD"
+    booking_id = ObjectId()
+    manage_tokens = ManageTokens(repos)
+    manage_token: str | None = None
+    try:
+        manage_token = await manage_tokens.issue(tenant["_id"], booking_id)
+    except Exception as exc:
+        logger.error("Manage token registry write failed: %s", type(exc).__name__)
+        manage_token = None
     doc = {
+        "_id": booking_id,
         "tenant_id": tenant["_id"],
         "provider_id": provider["_id"],
         "service_id": service["_id"],
@@ -281,22 +296,56 @@ async def create_booking(
         "payment_url": payment_url,
         "hide_price": hide_price,
         "created_at": utc_now(),
+        "manage_expires_at": expiry_for(end_utc),
+        "reschedule_count": 0,
     }
+    if manage_token:
+        doc["manage_token_hash"] = hash_token(manage_token)
     try:
         created = await repos.booking_service.create_booking(
             tenant["_id"], provider["_id"], doc, start_utc, buffer_end, utc_now()
         )
     except SlotTaken:
+        if manage_token:
+            await manage_tokens.delete(manage_token)
         raise HTTPException(status_code=409, detail="Slot is no longer available")
+    except BaseException:
+        if manage_token:
+            await manage_tokens.delete(manage_token)
+        raise
 
     try:
         await increment_booking_count(repos, tenant["_id"], provider["_id"])
     except Exception:
         logger.exception("Could not increment booking_count for provider %s", provider["_id"])
-    schedule_booking_email(repos, tenant["_id"], created, "created")
+    schedule_booking_email(repos, tenant["_id"], created, "created", manage_token=manage_token)
 
     online = service.get("session_type") == "online"
+    base = get_settings().public_base_url_clean
+    manage_link: str | None = None
+    cal_links: dict[str, str] | None = None
+    if manage_token:
+        manage_link = build_manage_url(base, manage_token)
+        try:
+            cal_links = build_calendar_links(
+                base,
+                manage_token,
+                CalendarEvent(
+                    title=service["name"],
+                    start=start_utc,
+                    end=end_utc,
+                    location=(None if online else service.get("location")) or "",
+                    description=f"Manage your booking: {manage_link}",
+                ),
+            )
+        except Exception as exc:
+            logger.error("Calendar links failed: %s", type(exc).__name__)
     return {
+        "manage_token": manage_token,
+        "manage_url": manage_link,
+        "booking_ref": booking_ref(created["_id"]),
+        "customer_email": payload.customer_email,
+        "calendar_links": cal_links,
         "id": str(created["_id"]),
         "provider_id": str(provider["_id"]),
         "provider_name": provider.get("name"),

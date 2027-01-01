@@ -18,6 +18,7 @@ import {
   type PublicTenant,
 } from "../../api/publicApi";
 import { BookingForm } from "./BookingForm";
+import LookupBox from "./LookupBox";
 import { withArticle } from "@/lib/providerLabel";
 import { initialStep, resolveFlow, type Step } from "./lib/flow";
 import { redirectToPaymentIfNeeded } from "./paymentRedirect";
@@ -78,6 +79,7 @@ function Shell({
   steps,
   bare = false,
   wide = false,
+  lookupSlug,
   children,
 }: {
   theme?: unknown;
@@ -89,6 +91,8 @@ function Shell({
   bare?: boolean;
   /** Wider container for the 2-column card lists. */
   wide?: boolean;
+  /** When set, renders the "Already have a booking?" box under the card. */
+  lookupSlug?: string;
   children: ReactNode;
 }) {
   return (
@@ -105,6 +109,7 @@ function Shell({
             <main>{children}</main>
           </Card>
         )}
+        {lookupSlug && <LookupBox slug={lookupSlug} />}
       </div>
     </TenantScope>
   );
@@ -185,6 +190,17 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
   const flow = resolveFlow({ providerCount: providers.length, serviceCount });
   const steps = flow.steps;
   const shell = { theme: tenant.theme, title: tenant.name, logoUrl: tenant.logo_url, steps };
+  const lookup = { lookupSlug: slug };
+  const bookAnother = () => {
+    setProvider(providers.length === 1 ? providers[0] : null);
+    setService(null);
+    setDurationPrice(null);
+    setStartIso(null);
+    setBooking(null);
+    setNotice(null);
+    setServices({ kind: "loading" });
+    setStep(initialStep(providers));
+  };
 
   if (step === "empty" || providers.length === 0) {
     return (
@@ -199,7 +215,7 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
   switch (step) {
     case "provider":
       return (
-        <Shell {...shell} step={step} wide>
+        <Shell {...shell} {...lookup} step={step} wide>
           <h1 className={heading}>{`Choose ${withArticle(tenant.provider_label ?? "Provider")}`}</h1>
           <ProviderList
             providers={providers}
@@ -214,7 +230,7 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
       );
     case "service":
       return (
-        <Shell {...shell} step={step} wide>
+        <Shell {...shell} {...lookup} step={step} wide>
           {providers.length > 1 && <BackButton onClick={() => setStep("provider")} />}
           {provider && <ProviderHeader provider={provider} />}
           <h1 className={heading}>Choose a service</h1>
@@ -238,7 +254,7 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
     case "duration":
       if (!service) return null;
       return (
-        <Shell {...shell} step={step}>
+        <Shell {...shell} {...lookup} step={step}>
           {flow.backFromDuration && (
             <BackButton
               onClick={() => {
@@ -269,7 +285,7 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
     case "slot":
       if (!service || !durationPrice) return null;
       return (
-        <Shell {...shell} step={step}>
+        <Shell {...shell} {...lookup} step={step}>
           <BackButton onClick={() => setStep("duration")} />
           {provider && <ProviderHeader provider={provider} />}
           <h1 className="text-xl font-bold">{service.name}</h1>
@@ -326,6 +342,10 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
             bookingType={bookingType}
             logoUrl={tenant.logo_url}
             businessName={tenant.name}
+            manageToken={booking.manage_token}
+            calendarLinks={booking.calendar_links}
+            customerEmail={booking.customer_email}
+            onBookAnother={bookAnother}
           />
         </Shell>
       );

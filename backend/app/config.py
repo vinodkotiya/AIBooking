@@ -1,6 +1,13 @@
+import logging
 from functools import lru_cache
+from urllib.parse import urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
+
+DEFAULT_PUBLIC_BASE_URL = "https://booking.onekarma.ai"
+_warned_base_url = False
 
 
 class Settings(BaseSettings):
@@ -36,6 +43,25 @@ class Settings(BaseSettings):
     acs_email_connection_string: str = ""
     acs_email_endpoint: str = ""
     email_sender: str = ""
+
+    # Public site address used in manage links and emails.
+    public_base_url: str = DEFAULT_PUBLIC_BASE_URL
+
+    @property
+    def public_base_url_clean(self) -> str:
+        value = (self.public_base_url or "").strip().rstrip("/")
+        parsed = urlparse(value)
+        ok = bool(parsed.netloc) and (
+            parsed.scheme == "https"
+            or (parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1"))
+        )
+        if not ok:
+            global _warned_base_url
+            if not _warned_base_url:
+                _warned_base_url = True
+                logger.warning("PUBLIC_BASE_URL is invalid; using the default value")
+            return DEFAULT_PUBLIC_BASE_URL
+        return value
 
     @staticmethod
     def _split(value: str) -> list[str]:

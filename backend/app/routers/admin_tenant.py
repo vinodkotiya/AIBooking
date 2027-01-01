@@ -29,6 +29,13 @@ def _serialize(doc: dict) -> dict:
         "provider_label": doc.get("provider_label") or "Provider",
         "logo_url": doc.get("logo_url") or None,
         "notification_email": doc.get("notification_email") or None,
+        "business_phone": doc.get("business_phone") or None,
+        "business_email": doc.get("business_email") or None,
+        "cancellation_cutoff_hours": (
+            24
+            if doc.get("cancellation_cutoff_hours") is None
+            else doc["cancellation_cutoff_hours"]
+        ),
     }
 
 
@@ -79,6 +86,15 @@ async def update_tenant(
                 body.pop("notification_email", None)
             else:
                 body["notification_email"] = payload.notification_email
+        for field in ("business_phone", "business_email"):
+            if field in payload.model_fields_set:
+                value = getattr(payload, field)
+                if value is None:
+                    body.pop(field, None)
+                else:
+                    body[field] = value
+        if payload.cancellation_cutoff_hours is not None:
+            body["cancellation_cutoff_hours"] = payload.cancellation_cutoff_hours
         try:
             saved = await repos.tenants.replace_item(
                 tid, body, etag=etag, match_condition=MatchConditions.IfNotModified

@@ -123,11 +123,19 @@ class Tenant(_Document):
     provider_label: str = "Provider"
     logo_url: str | None = None
     notification_email: str | None = None
+    business_phone: str | None = None
+    business_email: str | None = None
+    cancellation_cutoff_hours: StrictInt | None = Field(default=None, ge=0, le=720)
 
-    @field_validator("notification_email")
+    @field_validator("notification_email", "business_email")
     @classmethod
     def _notification_email(cls, v: str | None) -> str | None:
         return rules.validate_contact_email(v)
+
+    @field_validator("business_phone")
+    @classmethod
+    def _business_phone(cls, v: str | None) -> str | None:
+        return rules.validate_contact_phone(v)
 
     @field_validator("logo_url")
     @classmethod
@@ -168,11 +176,19 @@ class TenantUpdateIn(_Request):
     provider_label: str | None = None
     logo_url: str | None = None  # empty string clears; check model_fields_set to detect "sent"
     notification_email: str | None = None  # empty string clears; check model_fields_set
+    business_phone: str | None = None  # empty string clears; check model_fields_set
+    business_email: str | None = None  # empty string clears; check model_fields_set
+    cancellation_cutoff_hours: StrictInt | None = Field(default=None, ge=0, le=720)
 
-    @field_validator("notification_email")
+    @field_validator("notification_email", "business_email")
     @classmethod
     def _notification_email(cls, v: str | None) -> str | None:
         return rules.validate_contact_email(v)
+
+    @field_validator("business_phone")
+    @classmethod
+    def _business_phone(cls, v: str | None) -> str | None:
+        return rules.validate_contact_phone(v)
 
     @field_validator("logo_url")
     @classmethod
@@ -204,9 +220,13 @@ class TenantUpdateIn(_Request):
             and self.provider_label is None
             and "logo_url" not in self.model_fields_set
             and "notification_email" not in self.model_fields_set
+            and "business_phone" not in self.model_fields_set
+            and "business_email" not in self.model_fields_set
+            and self.cancellation_cutoff_hours is None
         ):
             raise ValueError(
-                "at least one of name, timezone, currency, theme, provider_label, logo_url or notification_email is required"
+                "at least one of name, timezone, currency, theme, provider_label, logo_url, "
+                "notification_email, business_phone, business_email or cancellation_cutoff_hours is required"
             )
         return self
 
@@ -363,6 +383,10 @@ class Booking(_Document):
     created_at: datetime
     confirmed_at: datetime | None = None
     confirmed_by: PyObjectId | None = None
+    manage_token_hash: str | None = None
+    manage_expires_at: datetime | None = None
+    rescheduled_at: datetime | None = None
+    reschedule_count: int = 0
 
 
 # ---------------------------------------------------------------- availability

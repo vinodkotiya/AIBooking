@@ -26,7 +26,7 @@ OBJECT_ID_FIELDS = frozenset(
     }
 )
 DATETIME_FIELDS = frozenset(
-    {"start_datetime", "end_datetime", "buffer_end_datetime", "created_at", "confirmed_at", "last_reminded_at"}
+    {"start_datetime", "end_datetime", "buffer_end_datetime", "created_at", "confirmed_at", "last_reminded_at", "manage_expires_at", "rescheduled_at"}
 )
 DECIMAL_FIELDS = frozenset({"price"})
 SYSTEM_FIELDS = frozenset({"_rid", "_self", "_attachments", "_ts"})

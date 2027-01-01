@@ -149,7 +149,7 @@ Backend first: settings and models, the email package (sender, templates, notify
   - Provider page: set "Display order" on two providers and check the public booking page order; check "Booking count" goes up by 1 per new booking, can be edited and saved, and is not changed by saving the weekly hours.
   - Admin → Bookings: Confirm payment, Remind and Cancel buttons look the same except the red Cancel.
 
-- [-] 6. Deploy
+- [x] 6. Deploy
   - Commit the changes. Ask the user for explicit approval before `git push`; earlier unpushed specs ship together in the same push.
   - After deployment, follow the new DEPLOYMENT.md email section to create the ACS resources and set the app settings; email stays off until then.
 

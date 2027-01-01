@@ -101,6 +101,17 @@ def validate_contact_phone(v: str | None) -> str | None:
     return v
 
 
+def validate_cutoff_hours(v: int | None) -> int | None:
+    """None passes through; else an integer (not bool) from 0 to 720."""
+    if v is None:
+        return None
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise ValueError("cancellation_cutoff_hours must be an integer")
+    if not 0 <= v <= 720:
+        raise ValueError("cancellation_cutoff_hours must be between 0 and 720")
+    return v
+
+
 def validate_service_rules(
     *,
     durations: list[int],

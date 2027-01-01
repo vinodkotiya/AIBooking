@@ -109,7 +109,7 @@ class Env:
 
 
 def _normalize(body: dict) -> dict:
-    return {k: v for k, v in body.items() if k not in ("id", "provider_id", "service_id")}
+    return {k: v for k, v in body.items() if k not in ("id", "provider_id", "service_id", "manage_token", "manage_url", "booking_ref", "calendar_links")}
 
 
 # ---------------------------------------------------------------- Property 11

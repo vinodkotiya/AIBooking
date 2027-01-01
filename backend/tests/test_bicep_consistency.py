@@ -112,3 +112,12 @@ def test_requirements_lists_azure_communication_email():
         if ln.strip() and not ln.strip().startswith("#")
     ]
     assert "azure-communication-email" in names
+
+
+def test_public_base_url_wired_through_infra_and_docs():
+    root = Path(__file__).resolve().parents[2]
+    bicep = _strip_comments((INFRA / "modules" / "appservice.bicep").read_text(encoding="utf-8"))
+    assert re.search(r"name:\s*'PUBLIC_BASE_URL',\s*value:\s*publicBaseUrl\b", bicep)
+    env_example = (root / "backend" / ".env.example").read_text(encoding="utf-8")
+    assert re.search(r"(?m)^PUBLIC_BASE_URL=", env_example)
+    assert "PUBLIC_BASE_URL" in (root / "docs" / "DEPLOYMENT.md").read_text(encoding="utf-8")

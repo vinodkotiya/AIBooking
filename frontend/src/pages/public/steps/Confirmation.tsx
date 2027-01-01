@@ -1,5 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type { BookingResponse } from "../../../api/publicApi";
+import { icsDownloadUrl, type CalendarLinks } from "@/api/manageApi";
+import { CalendarButtons } from "@/components/CalendarButtons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { renderConfirmation } from "../../../lib/confirmation";
@@ -10,9 +13,22 @@ interface Props {
   bookingType?: "free" | "prepay";
   logoUrl?: string | null;
   businessName?: string;
+  manageToken?: string | null;
+  calendarLinks?: CalendarLinks | null;
+  customerEmail?: string | null;
+  onBookAnother?: () => void;
 }
 
-export function Confirmation({ booking, bookingType, logoUrl, businessName }: Props) {
+export function Confirmation({
+  booking,
+  bookingType,
+  logoUrl,
+  businessName,
+  manageToken,
+  calendarLinks,
+  customerEmail,
+  onBookAnother,
+}: Props) {
   const [logoFailed, setLogoFailed] = useState(false);
   const v = renderConfirmation(booking);
   const payLater = bookingType === "free" && booking.price !== null && Number(booking.price) > 0;
@@ -73,6 +89,28 @@ export function Confirmation({ booking, bookingType, logoUrl, businessName }: Pr
               Pay online now (optional)
             </a>
           </Button>
+        )}
+        {customerEmail && (
+          <p className="mt-4 text-sm text-muted-foreground">
+            A confirmation email has been sent to {customerEmail}
+          </p>
+        )}
+        {calendarLinks && manageToken && (
+          <div className="mt-4 space-y-3">
+            <CalendarButtons links={calendarLinks} icsHref={icsDownloadUrl(manageToken)} />
+          </div>
+        )}
+        {manageToken && (
+          <Button asChild variant="outline" className="mt-3 min-h-11">
+            <Link to={`/manage/${manageToken}`}>Cancel or reschedule</Link>
+          </Button>
+        )}
+        {onBookAnother && (
+          <div className="mt-4">
+            <Button type="button" className="min-h-11" onClick={onBookAnother}>
+              Book another appointment
+            </Button>
+          </div>
         )}
       </CardContent>
     </Card>

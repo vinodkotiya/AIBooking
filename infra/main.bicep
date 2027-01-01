@@ -35,6 +35,9 @@ param acsEmailEndpoint string = ''
 @description('Optional sender address for booking emails (EMAIL_SENDER).')
 param emailSender string = ''
 
+@description('Public site base URL used to build manage links in emails (PUBLIC_BASE_URL).')
+param publicBaseUrl string = 'https://booking.onekarma.ai'
+
 @description('Region for the App Service plan and web app. Defaults to location.')
 param apiLocation string = location
 @description('Region for the Static Web App (limited set of regions).')
@@ -85,6 +88,7 @@ module appService 'modules/appservice.bicep' = {
     authAudiences: authAudiences
     acsEmailEndpoint: acsEmailEndpoint
     emailSender: emailSender
+    publicBaseUrl: publicBaseUrl
   }
 }
 

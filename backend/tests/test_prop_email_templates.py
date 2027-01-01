@@ -12,6 +12,9 @@ from decimal import Decimal
 
 from hypothesis import given, settings, strategies as st
 
+from datetime import timedelta
+
+from app.email.formatting import clock, long_date
 from app.email.templates import (
     BookingEmailData,
     format_price,
@@ -20,7 +23,7 @@ from app.email.templates import (
 )
 
 AUDIENCES = ["customer", "provider", "admin"]
-EVENTS = ["created", "confirmed", "cancelled", "reminder"]
+EVENTS = ["created", "confirmed", "cancelled", "reminder", "rescheduled"]
 STATUSES = ["pending", "confirmed", "cancelled"]
 
 _PLAIN = st.text(
@@ -93,7 +96,10 @@ def test_property_2_html_escaping(data, aud):
     **Validates: Requirements 2.13**
     """
     _, text, body = render_booking_email(data, aud)
-    for value in (data.tenant_name, data.service_name, data.provider_name, data.customer_name):
+    parts = data.customer_name.split()
+    first = parts[0] if parts else data.customer_name
+    customer_part = first if aud == "customer" else data.customer_name
+    for value in (data.tenant_name, data.service_name, data.provider_name, customer_part):
         assert _html.escape(value, quote=True) in body
         assert value in text
     # Raw special characters only appear as template markup: strip tags, check no < > left.
@@ -112,16 +118,18 @@ def test_property_3_content_completeness_and_price_format(data, aud):
     **Validates: Requirements 2.1, 2.2, 2.3**
     """
     _, text, body = render_booking_email(data, aud)
-    when = f"{data.start_local.strftime('%Y-%m-%d %H:%M')} {data.timezone_name}"
+    start = data.start_local
+    end = start + timedelta(minutes=data.duration_minutes)
+    customer_part = data.customer_name if aud != "customer" else f"Hi {data.customer_name}"
     for out in (text, body):
         for value in (
             data.tenant_name,
             data.service_name,
             data.provider_name,
-            data.customer_name,
-            when,
-            f"{data.duration_minutes} minutes",
-            data.status,
+            customer_part,
+            long_date(start),
+            clock(start),
+            clock(end),
         ):
             assert value in out
     shows_real_price = data.price is not None and not (aud == "customer" and data.hide_price)
@@ -160,16 +168,18 @@ def test_property_5_event_and_status_wording(data, aud):
     """
     _, text, body = render_booking_email(data, aud)
     if data.event == "cancelled":
-        expected = "Booking cancelled"
+        expected = "Your booking was cancelled"
+    elif data.event == "rescheduled":
+        expected = "Your booking was rescheduled"
     elif data.event == "reminder":
-        expected = f"Reminder: booking is {data.status}"
+        expected = "Reminder: your upcoming booking"
     elif data.event == "created" and data.status == "pending":
-        expected = "Payment awaiting confirmation"
+        expected = "We received your booking"
     else:
-        expected = "Booking confirmed"
+        expected = "Your booking is confirmed"
     assert expected in text and expected in body
-    if data.event == "reminder":
-        assert f"Status: {data.status}" in text
+    label = {"pending": "Pending payment", "confirmed": "Confirmed", "cancelled": "Cancelled"}[data.status]
+    assert f"Status: {label}" in text
 
 
 @given(data=booking_data(), aud=st.sampled_from(AUDIENCES))
@@ -191,3 +201,4 @@ def test_property_6_payment_link_rules(data, aud):
             assert url not in text
             assert _html.escape(url, quote=True) not in body
         assert "Payment link" not in text
+

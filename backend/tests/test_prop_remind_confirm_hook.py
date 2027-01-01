@@ -242,9 +242,13 @@ def test_property_13_route_codes_and_emails(status, ago):
             assert t0 <= stamp <= datetime.now(timezone.utc)
             assert after["last_reminded_at"] == stamp
             b, a = _core(before), _core(after)
-            b.pop("last_reminded_at", None)
-            a.pop("last_reminded_at", None)
+            # A reminder for an old booking without a token also stores the token hash
+            # and expiry (manage-booking-emails Requirement 13.2).
+            for key in ("last_reminded_at", "manage_token_hash", "manage_expires_at"):
+                b.pop(key, None)
+                a.pop(key, None)
             assert a == b
+            assert len(after.get("manage_token_hash") or "") == 64
             assert {m.to for m in sender.sent} >= {"cust@example.com", "pat@example.com"}
             return
         assert sender.attempts == []
