@@ -131,6 +131,7 @@ export default function ProfilePage() {
   if (!tenant) return <p role="status" className="p-2">Loading…</p>;
 
   const link = `${publicOrigin()}/book/${tenant.tenant_slug}`;
+  const chatLink = `${publicOrigin()}/chat/${tenant.tenant_slug}`;
 
   return (
     <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-lg flex-col gap-4 p-2">
@@ -319,9 +320,27 @@ export default function ProfilePage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium">Public booking link</span>            <a href={link} className="inline-flex min-h-11 items-center break-all text-primary underline">
+            <span className="text-sm font-medium">Public booking link</span>
+            <a href={link} className="inline-flex min-h-11 items-center break-all text-primary underline">
               {link}
             </a>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">Chat booking link (AI assistant)</span>
+            <a href={chatLink} className="inline-flex min-h-11 items-center break-all text-primary underline">
+              {chatLink}
+            </a>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 self-start"
+              onClick={() => {
+                void navigator.clipboard?.writeText(chatLink).then(() => toast.success("Chat link copied"));
+              }}
+            >
+              Copy chat link
+            </Button>
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -364,7 +383,7 @@ export default function ProfilePage() {
           {error && <ErrorAlert message={error} />}
         </CardFooter>
       </Card>
-      <AiAccessCard slug={tenant.tenant_slug} chatUrl={`${publicOrigin()}/chat/${tenant.tenant_slug}`} />
+      <AiAccessCard slug={tenant.tenant_slug} chatUrl={chatLink} />
     </form>
   );
 }

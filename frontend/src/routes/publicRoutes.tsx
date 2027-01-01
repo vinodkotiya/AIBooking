@@ -31,5 +31,6 @@ export const publicRoutes: RouteObject[] = [
   { path: "/manage/:token", element: <ManagePage /> },
   { path: "/chat/:slug", element: <ChatPage /> },
   { path: "/", element: <RootRoute /> },
+  { path: "*", element: <p className="p-4" role="alert">Page not found</p> },
 ];
 

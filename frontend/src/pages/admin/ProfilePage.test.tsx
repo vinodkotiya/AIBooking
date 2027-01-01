@@ -25,9 +25,11 @@ afterEach(() => {
 describe("ProfilePage", () => {
   it("shows the public booking link using the production origin on localhost", async () => {
     setup(() => json(200, tenant));
-    const link = await screen.findByRole("link");
+    const [link, chat] = await screen.findAllByRole("link");
     expect(link).toHaveTextContent("https://booking.onekarma.ai/book/acme");
     expect(link).toHaveAttribute("href", "https://booking.onekarma.ai/book/acme");
+    expect(chat).toHaveAttribute("href", "https://booking.onekarma.ai/chat/acme");
+    expect(screen.getByRole("button", { name: "Copy chat link" })).toBeTruthy();
   });
 
   it("saves name and timezone and shows Saved", async () => {
