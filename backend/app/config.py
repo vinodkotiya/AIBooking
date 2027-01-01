@@ -51,6 +51,16 @@ class Settings(BaseSettings):
     # Empty means derive it from the incoming request.
     api_public_url: str = ""
 
+    # Azure OpenAI for the chat booking agent (/api/v1/agent). The agent is off until the
+    # endpoint and deployment are set. Empty key means managed identity (DefaultAzureCredential,
+    # role "Cognitive Services OpenAI User").
+    azure_openai_endpoint: str = ""
+    azure_openai_api_key: str = ""
+    azure_openai_deployment: str = ""
+    azure_openai_api_version: str = "2024-10-21"
+    agent_max_tool_rounds: int = 6
+    agent_timeout_seconds: float = 45.0
+
     @property
     def public_base_url_clean(self) -> str:
         value = (self.public_base_url or "").strip().rstrip("/")

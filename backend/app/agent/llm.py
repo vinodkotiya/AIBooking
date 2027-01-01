@@ -1,0 +1,98 @@
+"""Minimal Azure OpenAI chat-completions client (REST over httpx, no extra SDK).
+
+Auth: ``api-key`` header when AZURE_OPENAI_API_KEY is set, otherwise a managed identity token.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Protocol
+
+import httpx
+
+from app.config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
+
+_SCOPE = "https://cognitiveservices.azure.com/.default"
+
+
+class LlmError(Exception):
+    """The language model call failed (network, auth, quota or content filter)."""
+
+
+class Llm(Protocol):
+    async def chat(self, messages: list[dict], tools: list[dict]) -> dict: ...
+
+
+def is_configured(s: Settings) -> bool:
+    return bool(s.azure_openai_endpoint.strip() and s.azure_openai_deployment.strip())
+
+
+class AzureOpenAIChat:
+    def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self._s = settings
+        self._transport = transport
+        self._credential: Any = None
+
+    @property
+    def url(self) -> str:
+        s = self._s
+        return (
+            f"{s.azure_openai_endpoint.rstrip('/')}/openai/deployments/"
+            f"{s.azure_openai_deployment}/chat/completions"
+        )
+
+    async def _headers(self) -> dict[str, str]:
+        if self._s.azure_openai_api_key:
+            return {"api-key": self._s.azure_openai_api_key}
+        if self._credential is None:
+            from azure.identity.aio import DefaultAzureCredential
+
+            self._credential = DefaultAzureCredential()
+        token = await self._credential.get_token(_SCOPE)
+        return {"Authorization": f"Bearer {token.token}"}
+
+    async def chat(self, messages: list[dict], tools: list[dict]) -> dict:
+        """Return the assistant message (dict with ``content`` and maybe ``tool_calls``)."""
+        body = {
+            "messages": messages,
+            "tools": tools,
+            "tool_choice": "auto",
+            "temperature": 0.2,
+            "max_tokens": 900,
+        }
+        try:
+            async with httpx.AsyncClient(
+                timeout=self._s.agent_timeout_seconds, transport=self._transport
+            ) as client:
+                resp = await client.post(
+                    self.url,
+                    params={"api-version": self._s.azure_openai_api_version},
+                    headers=await self._headers(),
+                    json=body,
+                )
+        except (httpx.HTTPError, OSError) as exc:
+            logger.error("Azure OpenAI request failed: %s", type(exc).__name__)
+            raise LlmError("network") from exc
+        except Exception as exc:  # credential failures
+            logger.error("Azure OpenAI auth failed: %s", type(exc).__name__)
+            raise LlmError("auth") from exc
+        if resp.status_code != 200:
+            logger.error("Azure OpenAI returned %s: %s", resp.status_code, resp.text[:300])
+            raise LlmError(f"status {resp.status_code}")
+        try:
+            return resp.json()["choices"][0]["message"]
+        except (KeyError, IndexError, ValueError) as exc:
+            logger.error("Azure OpenAI response was malformed")
+            raise LlmError("malformed") from exc
+
+
+_client: AzureOpenAIChat | None = None
+
+
+def get_llm() -> Llm:
+    """FastAPI dependency. Overridden in tests."""
+    global _client
+    if _client is None:
+        _client = AzureOpenAIChat(get_settings())
+    return _client

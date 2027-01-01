@@ -3,6 +3,7 @@ import { classifyLocation } from "../lib/routing";
 import { resolveTenantSlug } from "../lib/tenantSlug";
 import LandingPage from "../pages/landing/LandingPage";
 import { PublicBookingFlow } from "../pages/public/PublicBookingFlow";
+import ChatPage from "../pages/public/chat/ChatPage";
 import ManagePage from "../pages/public/manage/ManagePage";
 
 function TenantFlow() {
@@ -28,6 +29,7 @@ function RootRoute() {
 export const publicRoutes: RouteObject[] = [
   { path: "/book/:slug", element: <TenantFlow /> },
   { path: "/manage/:token", element: <ManagePage /> },
+  { path: "/chat/:slug", element: <ChatPage /> },
   { path: "/", element: <RootRoute /> },
 ];
 

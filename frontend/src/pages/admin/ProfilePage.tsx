@@ -364,7 +364,7 @@ export default function ProfilePage() {
           {error && <ErrorAlert message={error} />}
         </CardFooter>
       </Card>
-      <AiAccessCard slug={tenant.tenant_slug} />
+      <AiAccessCard slug={tenant.tenant_slug} chatUrl={`${publicOrigin()}/chat/${tenant.tenant_slug}`} />
     </form>
   );
 }

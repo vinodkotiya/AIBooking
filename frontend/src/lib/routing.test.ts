@@ -80,7 +80,8 @@ describe("classifyLocation", () => {
           p !== "/admin" &&
           !p.startsWith("/admin/") &&
           !/^\/book\/[^/]+\/?$/.test(p) &&
-          !/^\/manage\/[^/]+\/?$/.test(p),
+          !/^\/manage\/[^/]+\/?$/.test(p) &&
+          !/^\/chat\/[^/]+\/?$/.test(p),
       );
     fc.assert(
       fc.property(otherPath, otherParams, (pathname, params) => {

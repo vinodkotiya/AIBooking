@@ -45,3 +45,25 @@ To find new times for a reschedule, call `get_availability` with `manage_token`.
 Errors are `{"detail": "..."}` with 400 (business not identified), 401 (bad key), 404, 409 (slot
 taken, too close to start, already cancelled), 422 or 429 (`Retry-After`). Limits: 120 requests per
 minute per key or IP, and 30 per minute for booking, cancel and reschedule.
+
+## Chat booking agent (`/api/v1/agent`)
+
+`POST /api/v1/agent/chat` is a booking assistant built on Azure OpenAI function calling. It calls
+the same seven tools in-process, so all booking rules stay in one place.
+
+```
+POST /api/v1/agent/chat?tenant_slug=acme      (or send X-API-Key instead of tenant_slug)
+{"message": "Book me 30 minutes this Thursday morning.", "conversation_id": "<from last reply>"}
+-> {"reply": "...", "conversation_id": "...", "tools_used": ["list_services", "get_availability"]}
+```
+
+- Use `tenant_slug` for a public chat page (no secret in the browser). Use `X-API-Key` for
+  server-to-server calls.
+- State is kept in memory for one hour and bound to the business. If the server restarted or runs
+  on several instances, send `history` (up to 20 earlier `{role, content}` turns) instead.
+- Limits: 1000 characters per message, 20 chat requests per minute per key or IP, at most 6 tool
+  rounds per message.
+- `GET /api/v1/agent/health` reports whether Azure OpenAI is configured (no model call).
+- The agent is off (503) until these App Service settings exist: `AZURE_OPENAI_ENDPOINT`,
+  `AZURE_OPENAI_DEPLOYMENT`, and either `AZURE_OPENAI_API_KEY` or a managed identity with the
+  "Cognitive Services OpenAI User" role. Optional: `AZURE_OPENAI_API_VERSION`.

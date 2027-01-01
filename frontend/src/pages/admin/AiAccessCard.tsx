@@ -18,7 +18,7 @@ export function openApiUrl(): string {
 }
 
 /** Lets an admin get the OpenAPI link and manage the API key used by AI agents. Loads on demand. */
-export default function AiAccessCard({ slug }: { slug: string }) {
+export default function AiAccessCard({ slug, chatUrl }: { slug: string; chatUrl: string }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<KeyStatus | null>(null);
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -70,6 +70,12 @@ export default function AiAccessCard({ slug }: { slug: string }) {
           </Button>
         ) : (
           <>
+            <div className="text-sm">
+              <p className="font-medium">Chat booking link</p>
+              <a href={chatUrl} className="break-all text-primary underline" target="_blank" rel="noreferrer">
+                {chatUrl}
+              </a>
+            </div>
             <div className="text-sm">
               <p className="font-medium">OpenAPI file</p>
               <code className="break-all">{openApiUrl()}</code>
