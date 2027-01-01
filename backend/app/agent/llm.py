@@ -35,15 +35,22 @@ class AzureOpenAIChat:
         self._credential: Any = None
 
     @property
+    def is_v1(self) -> bool:
+        """True for the OpenAI-compatible endpoint (``.../openai/v1``), as shown in Foundry."""
+        return self._s.azure_openai_endpoint.rstrip("/").endswith("/openai/v1")
+
+    @property
     def url(self) -> str:
         s = self._s
-        return (
-            f"{s.azure_openai_endpoint.rstrip('/')}/openai/deployments/"
-            f"{s.azure_openai_deployment}/chat/completions"
-        )
+        base = s.azure_openai_endpoint.rstrip("/")
+        if self.is_v1:
+            return f"{base}/chat/completions"
+        return f"{base}/openai/deployments/{s.azure_openai_deployment}/chat/completions"
 
     async def _headers(self) -> dict[str, str]:
         if self._s.azure_openai_api_key:
+            if self.is_v1:
+                return {"Authorization": f"Bearer {self._s.azure_openai_api_key}"}
             return {"api-key": self._s.azure_openai_api_key}
         if self._credential is None:
             from azure.identity.aio import DefaultAzureCredential
@@ -54,20 +61,22 @@ class AzureOpenAIChat:
 
     async def chat(self, messages: list[dict], tools: list[dict]) -> dict:
         """Return the assistant message (dict with ``content`` and maybe ``tool_calls``)."""
-        body = {
+        body: dict[str, Any] = {
             "messages": messages,
             "tools": tools,
             "tool_choice": "auto",
             "temperature": 0.2,
             "max_tokens": 900,
         }
+        if self.is_v1:
+            body["model"] = self._s.azure_openai_deployment  # the v1 API selects the deployment by name
         try:
             async with httpx.AsyncClient(
                 timeout=self._s.agent_timeout_seconds, transport=self._transport
             ) as client:
                 resp = await client.post(
                     self.url,
-                    params={"api-version": self._s.azure_openai_api_version},
+                    params=None if self.is_v1 else {"api-version": self._s.azure_openai_api_version},
                     headers=await self._headers(),
                     json=body,
                 )

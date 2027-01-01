@@ -186,6 +186,23 @@ def test_azure_client_request_shape():
         asyncio.run(bad.chat([], []))
 
 
+def test_azure_client_v1_endpoint_shape():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "ok"}}]})
+
+    s = Settings(azure_openai_endpoint="https://f.services.ai.azure.com/openai/v1", azure_openai_api_key="k",
+                 azure_openai_deployment="Phi-4-mini-instruct")
+    client = AzureOpenAIChat(s, transport=httpx.MockTransport(handler))
+    asyncio.run(client.chat([{"role": "user", "content": "x"}], []))
+    assert seen["url"] == "https://f.services.ai.azure.com/openai/v1/chat/completions"
+    assert seen["auth"] == "Bearer k" and seen["body"]["model"] == "Phi-4-mini-instruct"
+
+
 def test_store_trim_and_ttl():
     msgs = [{"role": "assistant", "content": "a"}] + [
         {"role": "user" if i % 2 == 0 else "assistant", "content": str(i)} for i in range(60)
