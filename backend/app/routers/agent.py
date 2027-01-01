@@ -12,6 +12,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.agent.budget import daily_budget
 from app.agent.llm import Llm, LlmError, get_llm, is_configured
 from app.agent.prompt import system_prompt
 from app.agent.store import store, trim
@@ -28,9 +29,25 @@ router = APIRouter(prefix="/api/v1/agent", tags=["agent"])
 
 # LLM calls cost money: stricter than the booking tools. Per API key, else per IP.
 _chat_limiter = SlidingWindowRateLimiter(limit=20, window_seconds=60.0)
+_hourly_limiter: SlidingWindowRateLimiter | None = None
 
-MAX_MESSAGE_CHARS = 1000
-MAX_HISTORY = 20
+
+def _hourly() -> SlidingWindowRateLimiter:
+    global _hourly_limiter
+    if _hourly_limiter is None:
+        _hourly_limiter = SlidingWindowRateLimiter(
+            limit=get_settings().agent_hourly_messages_per_caller, window_seconds=3600.0
+        )
+    return _hourly_limiter
+
+MAX_MESSAGE_CHARS = 500
+MAX_HISTORY = 10
+LIMIT_REPLY = (
+    "This chat has reached its limit. Please use the booking form, or contact the business directly."
+)
+BUSY_REPLY = (
+    "The assistant is very busy right now. Please use the booking form, or try again later."
+)
 FALLBACK_REPLY = (
     "Sorry, I could not finish that. Please try again, or contact the business directly."
 )
@@ -38,7 +55,7 @@ FALLBACK_REPLY = (
 
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(max_length=4000)
+    content: str = Field(max_length=1000)
 
 
 class ChatIn(BaseModel):
@@ -67,6 +84,9 @@ class ChatOut(BaseModel):
     reply: str = Field(description="The assistant's answer in natural language.")
     conversation_id: str = Field(description="Send this back with the next message.")
     tools_used: list[str] = Field(description="Booking tools the assistant called this turn.")
+    ended: bool = Field(
+        default=False, description="True when a usage limit stopped this conversation. Start a new one."
+    )
 
 
 @router.get("/health", operation_id="agent_health", summary="Agent status")
@@ -96,16 +116,27 @@ async def chat(
     settings = get_settings()
     if not is_configured(settings):
         raise HTTPException(503, "The AI assistant is not configured")
-    wait = _chat_limiter.check(_caller_key(request, request.headers.get("x-api-key")))
-    if wait is not None:
-        raise HTTPException(429, "Too many requests", headers={"Retry-After": str(max(1, wait))})
+    caller = _caller_key(request, request.headers.get("x-api-key"))
+    for limiter in (_chat_limiter, _hourly()):
+        wait = limiter.check(caller)
+        if wait is not None:
+            raise HTTPException(429, "Too many requests", headers={"Retry-After": str(max(1, wait))})
 
     tenant_id = str(tenant["_id"])
-    conv_id = body.conversation_id if store.get(body.conversation_id, tenant_id) is not None else None
-    prior = store.get(conv_id, tenant_id) if conv_id else None
-    if prior is None:
+    if daily_budget.exceeded(tenant_id, settings.agent_tenant_daily_token_budget):
+        logger.warning("Agent daily token budget reached for tenant %s", tenant_id)
+        return ChatOut(reply=BUSY_REPLY, conversation_id=body.conversation_id or store.new_id(), tools_used=[], ended=True)
+
+    conv = store.get_conversation(body.conversation_id, tenant_id)
+    if conv is not None:
+        conv_id, prior, tokens, turns = body.conversation_id, conv.messages, conv.tokens, conv.turns
+    else:
+        conv_id, tokens, turns = store.new_id(), 0, 0
         prior = [{"role": t.role, "content": t.content} for t in (body.history or [])]
-        conv_id = store.new_id()
+    turns += 1
+    budget = settings.agent_conversation_token_budget
+    if turns > settings.agent_conversation_max_turns or (budget > 0 and tokens >= budget):
+        return ChatOut(reply=LIMIT_REPLY, conversation_id=conv_id, tools_used=[], ended=True)
 
     tz_name = tenant["timezone"]
     prompt = system_prompt(
@@ -121,6 +152,9 @@ async def chat(
     try:
         for _ in range(max(1, settings.agent_max_tool_rounds)):
             msg = await llm.chat([{"role": "system", "content": prompt}, *messages], TOOLS)
+            used = int((msg.pop("_usage", None) or {}).get("total_tokens") or 0)
+            tokens += used
+            daily_budget.add(tenant_id, used)
             calls = msg.get("tool_calls") or []
             if not calls:
                 reply = (msg.get("content") or "").strip() or FALLBACK_REPLY
@@ -143,6 +177,8 @@ async def chat(
         reply = FALLBACK_REPLY
         messages.append({"role": "assistant", "content": reply})
 
-    store.put(conv_id, tenant_id, trim(messages))
-    logger.info("Agent turn tenant=%s tools=%s", tenant_id, tools_used)
+    store.put(conv_id, tenant_id, trim(messages), tokens, turns)
+    logger.info(
+        "Agent turn tenant=%s turn=%d conv_tokens=%d tools=%s", tenant_id, turns, tokens, tools_used
+    )
     return ChatOut(reply=reply, conversation_id=conv_id, tools_used=tools_used)

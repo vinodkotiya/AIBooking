@@ -58,8 +58,14 @@ class Settings(BaseSettings):
     azure_openai_api_key: str = ""
     azure_openai_deployment: str = ""
     azure_openai_api_version: str = "2024-10-21"
-    agent_max_tool_rounds: int = 6
+    agent_max_tool_rounds: int = 5
     agent_timeout_seconds: float = 45.0
+    # Cost and abuse limits for the chat agent. 0 disables a token budget.
+    agent_max_output_tokens: int = 350
+    agent_conversation_max_turns: int = 30  # customer messages per conversation
+    agent_conversation_token_budget: int = 120000  # total model tokens per conversation
+    agent_tenant_daily_token_budget: int = 1000000  # total model tokens per business per UTC day
+    agent_hourly_messages_per_caller: int = 60  # per API key or IP
 
     @property
     def public_base_url_clean(self) -> str:

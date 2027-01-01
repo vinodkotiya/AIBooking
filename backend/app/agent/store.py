@@ -12,13 +12,15 @@ from dataclasses import dataclass, field
 
 TTL_SECONDS = 3600.0
 MAX_CONVERSATIONS = 2000
-MAX_MESSAGES = 40
+MAX_MESSAGES = 24
 
 
 @dataclass
 class Conversation:
     tenant_id: str
     messages: list[dict] = field(default_factory=list)
+    tokens: int = 0  # model tokens used so far
+    turns: int = 0  # customer messages so far
     touched: float = field(default_factory=time.monotonic)
 
 
@@ -45,6 +47,10 @@ class ConversationStore:
 
     def get(self, conv_id: str | None, tenant_id: str) -> list[dict] | None:
         """Messages of a live conversation of this tenant, else None."""
+        conv = self.get_conversation(conv_id, tenant_id)
+        return None if conv is None else list(conv.messages)
+
+    def get_conversation(self, conv_id: str | None, tenant_id: str) -> Conversation | None:
         if not conv_id:
             return None
         now = time.monotonic()
@@ -57,9 +63,11 @@ class ConversationStore:
                 return None
             if conv.tenant_id != tenant_id:
                 return None
-            return list(conv.messages)
+            return Conversation(conv.tenant_id, list(conv.messages), conv.tokens, conv.turns, conv.touched)
 
-    def put(self, conv_id: str, tenant_id: str, messages: list[dict]) -> None:
+    def put(
+        self, conv_id: str, tenant_id: str, messages: list[dict], tokens: int = 0, turns: int = 0
+    ) -> None:
         now = time.monotonic()
         with self._lock:
             if len(self._items) >= self._cap and conv_id not in self._items:
@@ -67,7 +75,7 @@ class ConversationStore:
                     del self._items[k]
                 while len(self._items) >= self._cap:
                     del self._items[min(self._items, key=lambda k: self._items[k].touched)]
-            self._items[conv_id] = Conversation(tenant_id, trim(messages), now)
+            self._items[conv_id] = Conversation(tenant_id, trim(messages), tokens, turns, now)
 
 
 store = ConversationStore()

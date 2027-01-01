@@ -61,8 +61,14 @@ POST /api/v1/agent/chat?tenant_slug=acme      (or send X-API-Key instead of tena
   server-to-server calls.
 - State is kept in memory for one hour and bound to the business. If the server restarted or runs
   on several instances, send `history` (up to 20 earlier `{role, content}` turns) instead.
-- Limits: 1000 characters per message, 20 chat requests per minute per key or IP, at most 6 tool
-  rounds per message.
+- Cost and abuse limits (all overridable with App Service settings): 500 characters per message,
+  20 messages per minute and 60 per hour per key or IP (`AGENT_HOURLY_MESSAGES_PER_CALLER`), 30
+  customer messages and 120000 model tokens per conversation (`AGENT_CONVERSATION_MAX_TURNS`,
+  `AGENT_CONVERSATION_TOKEN_BUDGET`), 1000000 tokens per business per UTC day
+  (`AGENT_TENANT_DAILY_TOKEN_BUDGET`, 0 turns a budget off), replies capped at 350 tokens
+  (`AGENT_MAX_OUTPUT_TOKENS`) and at most 5 tool rounds per message. When a limit is hit the reply
+  says so, with `ended: true`, and no further model call is made. Token counts come from the usage
+  Azure reports and are kept in memory per process.
 - `GET /api/v1/agent/health` reports whether Azure OpenAI is configured (no model call).
 - The agent is off (503) until these App Service settings exist: `AZURE_OPENAI_ENDPOINT`,
   `AZURE_OPENAI_DEPLOYMENT`, and either `AZURE_OPENAI_API_KEY` or a managed identity with the

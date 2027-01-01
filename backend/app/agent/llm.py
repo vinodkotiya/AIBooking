@@ -60,13 +60,13 @@ class AzureOpenAIChat:
         return {"Authorization": f"Bearer {token.token}"}
 
     async def chat(self, messages: list[dict], tools: list[dict]) -> dict:
-        """Return the assistant message (dict with ``content`` and maybe ``tool_calls``)."""
+        """Return the assistant message (``content``, maybe ``tool_calls``) plus ``_usage`` token counts."""
         body: dict[str, Any] = {
             "messages": messages,
             "tools": tools,
             "tool_choice": "auto",
             "temperature": 0.2,
-            "max_tokens": 900,
+            "max_tokens": self._s.agent_max_output_tokens,
         }
         if self.is_v1:
             body["model"] = self._s.azure_openai_deployment  # the v1 API selects the deployment by name
@@ -90,7 +90,10 @@ class AzureOpenAIChat:
             logger.error("Azure OpenAI returned %s: %s", resp.status_code, resp.text[:300])
             raise LlmError(f"status {resp.status_code}")
         try:
-            return resp.json()["choices"][0]["message"]
+            data = resp.json()
+            message = dict(data["choices"][0]["message"])
+            message["_usage"] = data.get("usage") or {}
+            return message
         except (KeyError, IndexError, ValueError) as exc:
             logger.error("Azure OpenAI response was malformed")
             raise LlmError("malformed") from exc

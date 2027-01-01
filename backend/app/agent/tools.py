@@ -112,6 +112,15 @@ def _dump(obj: Any) -> Any:
     return obj.model_dump(mode="json") if isinstance(obj, BaseModel) else obj
 
 
+def _compact(obj: Any) -> Any:
+    """Drop null values so tool results cost fewer tokens."""
+    if isinstance(obj, dict):
+        return {k: _compact(v) for k, v in obj.items() if v is not None}
+    if isinstance(obj, list):
+        return [_compact(v) for v in obj]
+    return obj
+
+
 def _validation_message(exc: ValidationError) -> str:
     parts = []
     for e in exc.errors():
@@ -166,7 +175,7 @@ async def run_tool(name: str, raw_args: str | None, ctx: ToolContext) -> str:
         return json.dumps({"error": "Arguments were not valid JSON."})
     try:
         result = await _dispatch(name, args, ctx)
-        return json.dumps(_dump(result), default=str)
+        return json.dumps(_compact(_dump(result)), default=str, separators=(",", ":"))
     except HTTPException as exc:
         return json.dumps({"error": str(exc.detail), "status": exc.status_code})
     except ValidationError as exc:

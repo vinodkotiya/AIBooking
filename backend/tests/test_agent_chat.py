@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from app.agent import llm as llm_mod
+from app.agent.budget import daily_budget
 from app.agent.llm import AzureOpenAIChat, LlmError, get_llm
 from app.agent.store import ConversationStore, trim
 from app.config import Settings, get_settings
@@ -59,6 +60,8 @@ class ScriptedLlm:
 def env(monkeypatch):
     default_limiter.reset()
     agent_router._chat_limiter.reset()
+    agent_router._hourly_limiter = None
+    daily_budget.reset()
     set_email_sender(FakeEmailSender())
     monkeypatch.setenv("AZURE_OPENAI_ENDPOINT", "https://oai.example")
     monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
@@ -211,3 +214,81 @@ def test_store_trim_and_ttl():
     s = ConversationStore(ttl=-1)
     s.put("c", "t", [{"role": "user", "content": "x"}])
     assert s.get("c", "t") is None
+
+
+class Counting:
+    """Answers in one step and reports token usage like Azure OpenAI does."""
+
+    def __init__(self, tokens: int) -> None:
+        self.tokens = tokens
+        self.calls = 0
+
+    async def chat(self, messages, tools):
+        self.calls += 1
+        return {"content": "Sure.", "_usage": {"total_tokens": self.tokens}}
+
+
+def test_conversation_token_budget_ends_chat_without_calling_model(env, monkeypatch):
+    c, _, _ = env
+    monkeypatch.setenv("AGENT_CONVERSATION_TOKEN_BUDGET", "1000")
+    get_settings.cache_clear()
+    llm = Counting(800)
+    c.app.dependency_overrides[get_llm] = lambda: llm
+    r1 = c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi"}).json()
+    r2 = c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi", "conversation_id": r1["conversation_id"]}).json()
+    r3 = c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi", "conversation_id": r1["conversation_id"]}).json()
+    assert not r1["ended"] and not r2["ended"]
+    assert r3["ended"] and r3["reply"] == agent_router.LIMIT_REPLY
+    assert llm.calls == 2
+
+
+def test_conversation_turn_cap(env, monkeypatch):
+    c, _, _ = env
+    monkeypatch.setenv("AGENT_CONVERSATION_MAX_TURNS", "2")
+    get_settings.cache_clear()
+    llm = Counting(10)
+    c.app.dependency_overrides[get_llm] = lambda: llm
+    cid = None
+    ended = []
+    for _ in range(3):
+        body = {"message": "hi", **({"conversation_id": cid} if cid else {})}
+        r = c.post("/api/v1/agent/chat?tenant_slug=acme", json=body).json()
+        cid = r["conversation_id"]
+        ended.append(r["ended"])
+    assert ended == [False, False, True] and llm.calls == 2
+
+
+def test_daily_tenant_budget_stops_model_calls(env, monkeypatch):
+    c, _, _ = env
+    monkeypatch.setenv("AGENT_TENANT_DAILY_TOKEN_BUDGET", "500")
+    get_settings.cache_clear()
+    llm = Counting(600)
+    c.app.dependency_overrides[get_llm] = lambda: llm
+    first = c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi"}).json()
+    second = c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi"}).json()
+    assert not first["ended"] and second["ended"] and second["reply"] == agent_router.BUSY_REPLY
+    assert llm.calls == 1
+
+
+def test_hourly_cap_per_caller(env, monkeypatch):
+    c, _, _ = env
+    monkeypatch.setenv("AGENT_HOURLY_MESSAGES_PER_CALLER", "2")
+    get_settings.cache_clear()
+    c.app.dependency_overrides[get_llm] = lambda: Counting(1)
+    codes = [c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi"}).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]
+
+
+def test_message_and_history_size_limits(env):
+    c, _, _ = env
+    c.app.dependency_overrides[get_llm] = lambda: Counting(1)
+    too_long = {"message": "x" * (agent_router.MAX_MESSAGE_CHARS + 1)}
+    assert c.post("/api/v1/agent/chat?tenant_slug=acme", json=too_long).status_code == 422
+    history = [{"role": "user", "content": "a"}] * (agent_router.MAX_HISTORY + 1)
+    assert c.post("/api/v1/agent/chat?tenant_slug=acme", json={"message": "hi", "history": history}).status_code == 422
+
+
+def test_tool_results_drop_null_fields():
+    from app.agent.tools import _compact
+
+    assert _compact({"a": None, "b": [{"c": None, "d": 1}]}) == {"b": [{"d": 1}]}

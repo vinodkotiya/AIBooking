@@ -9,6 +9,8 @@ export interface ChatReply {
   reply: string;
   conversation_id: string;
   tools_used: string[];
+  /** True when a usage limit stopped the conversation. */
+  ended?: boolean;
 }
 
 /** Sends one customer message to the booking assistant of the business `slug`. */

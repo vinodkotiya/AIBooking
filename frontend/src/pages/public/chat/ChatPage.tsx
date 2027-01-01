@@ -13,8 +13,8 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { TenantScope } from "@/theme";
 
-const MAX_CHARS = 1000;
-const MAX_HISTORY = 20;
+const MAX_CHARS = 500;
+const MAX_HISTORY = 10;
 const SUGGESTIONS = ["Book an appointment", "What services do you offer?", "Reschedule or cancel a booking"];
 
 export function chatErrorMessage(e: unknown): string {
@@ -32,6 +32,7 @@ export default function ChatPage() {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +53,7 @@ export default function ChatPage() {
 
   async function send(raw: string) {
     const message = raw.trim().slice(0, MAX_CHARS);
-    if (!message || busy) return;
+    if (!message || busy || ended) return;
     const history = turns.slice(-MAX_HISTORY);
     setTurns((t) => [...t, { role: "user", content: message }]);
     setText("");
@@ -62,6 +63,7 @@ export default function ChatPage() {
       const res = await sendChat(slug, { message, conversation_id: conversationId, history });
       setConversationId(res.conversation_id);
       setTurns((t) => [...t, { role: "assistant", content: res.reply }]);
+      if (res.ended) setEnded(true);
     } catch (e) {
       setError(chatErrorMessage(e));
     } finally {
@@ -123,17 +125,23 @@ export default function ChatPage() {
           {error && <ErrorAlert message={error} />}
           <div ref={endRef} />
         </div>
+        {ended && (
+          <p role="status" className="pt-2 text-sm text-muted-foreground">
+            This chat has ended. <Link className="text-primary underline" to={`/book/${slug}`}>Use the booking form</Link>.
+          </p>
+        )}
         <form onSubmit={onSubmit} className="flex gap-2 pt-2">
           <Input
             aria-label="Your message"
             value={text}
             maxLength={MAX_CHARS}
+            disabled={ended}
             onChange={(e) => setText(e.target.value)}
             placeholder="Type your message…"
             className="min-h-11 flex-1"
             autoComplete="off"
           />
-          <Button type="submit" className="min-h-11 min-w-11" disabled={busy || !text.trim()} aria-label="Send">
+          <Button type="submit" className="min-h-11 min-w-11" disabled={busy || ended || !text.trim()} aria-label="Send">
             <Send className="size-4" aria-hidden="true" />
           </Button>
         </form>
