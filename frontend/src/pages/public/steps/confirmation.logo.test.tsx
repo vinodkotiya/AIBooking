@@ -27,9 +27,9 @@ const booking: BookingResponse = {
 };
 
 describe("Confirmation logo, price on request, pay-later link", () => {
-  it("shows Price on request and no Pay later note for null price", () => {
+  it("shows no Price row and no Pay later note for null price", () => {
     const { container } = render(<Confirmation booking={{ ...booking, price: null }} bookingType="free" />);
-    expect(container.textContent).toContain("Price on request");
+    expect(container.textContent).not.toContain("Price");
     expect(container.textContent).not.toContain(PAY_LATER_NOTE);
   });
 

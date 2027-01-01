@@ -37,6 +37,7 @@ export interface PublicProvider {
   description: string;
   /** Absent on older API responses (treated as empty). */
   availability?: AvailabilityGroup[];
+  booking_count?: number;
 }
 
 export interface PublicService {

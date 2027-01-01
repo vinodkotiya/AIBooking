@@ -119,6 +119,12 @@ def _tenant_timezone(tenant: dict[str, Any]) -> str:
     return tz
 
 
+def _count(value: Any) -> int:
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+        return value
+    return 0
+
+
 def _public_provider(doc: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": str(doc["_id"]),
@@ -126,6 +132,7 @@ def _public_provider(doc: dict[str, Any]) -> dict[str, Any]:
         "image_url": doc.get("image_url"),
         "description": doc.get("description") or "",
         "availability": _safe_availability(doc),
+        "booking_count": _count(doc.get("booking_count")),
     }
 
 

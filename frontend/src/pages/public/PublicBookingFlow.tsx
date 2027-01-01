@@ -20,7 +20,8 @@ import {
 import { BookingForm } from "./BookingForm";
 import LookupBox from "./LookupBox";
 import { withArticle } from "@/lib/providerLabel";
-import { initialStep, resolveFlow, type Step } from "./lib/flow";
+import { HeaderTitle } from "@/components/HeaderTitle";
+import { initialStep, resolveFlow, showLookup, type Step } from "./lib/flow";
 import { redirectToPaymentIfNeeded } from "./paymentRedirect";
 import { Confirmation } from "./steps/Confirmation";
 import { DurationPicker } from "./steps/DurationPicker";
@@ -51,24 +52,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Header title: optional tenant logo (hidden on load error) before the business name. */
-export function HeaderTitle({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const showLogo = !!logoUrl && failedUrl !== logoUrl;
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      {showLogo && (
-        <img
-          src={logoUrl}
-          alt={name}
-          className="h-8 sm:h-10 w-auto object-contain"
-          onError={() => setFailedUrl(logoUrl)}
-        />
-      )}
-      <span className="block truncate text-lg font-semibold">{name}</span>
-    </span>
-  );
-}
+export { HeaderTitle };
 
 /** Tenant-themed page shell: header, step indicator and a centered card. */
 function Shell({
@@ -190,7 +174,7 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
   const flow = resolveFlow({ providerCount: providers.length, serviceCount });
   const steps = flow.steps;
   const shell = { theme: tenant.theme, title: tenant.name, logoUrl: tenant.logo_url, steps };
-  const lookup = { lookupSlug: slug };
+  const lookup = { lookupSlug: showLookup(step, steps) ? slug : undefined };
   const bookAnother = () => {
     setProvider(providers.length === 1 ? providers[0] : null);
     setService(null);
@@ -285,7 +269,7 @@ export function PublicBookingFlow({ slug }: { slug: string }) {
     case "slot":
       if (!service || !durationPrice) return null;
       return (
-        <Shell {...shell} {...lookup} step={step}>
+        <Shell {...shell} step={step}>
           <BackButton onClick={() => setStep("duration")} />
           {provider && <ProviderHeader provider={provider} />}
           <h1 className="text-xl font-bold">{service.name}</h1>

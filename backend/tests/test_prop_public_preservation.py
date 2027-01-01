@@ -35,7 +35,7 @@ SETTINGS = settings(
 TENANT_KEYS = {
     "name", "tenant_slug", "timezone", "currency", "theme", "provider_label", "logo_url",
 }
-PROVIDER_KEYS = {"id", "name", "image_url", "description", "availability"}
+PROVIDER_KEYS = {"id", "name", "image_url", "description", "availability", "booking_count"}
 SERVICE_KEYS = {
     "id", "name", "description", "image_url", "session_type", "booking_type",
     "duration_prices",

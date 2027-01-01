@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useMsal } from "@azure/msal-react";
 import { apiRequest } from "../api/client";
+import { Button } from "@/components/ui/button";
 import type { TenantTheme } from "@/theme";
 import { LoadingState } from "@/components/LoadingState";
 import { ErrorAlert } from "@/components/ErrorAlert";
@@ -15,6 +17,7 @@ export interface MeTenant {
   name: string;
   tenant_slug: string;
   provider_label?: string | null;
+  logo_url?: string | null;
   timezone: string;
   theme: TenantTheme;
 }
@@ -42,6 +45,7 @@ type State =
   | { phase: "error"; message: string };
 
 export function AdminBootstrap({ children }: { children: ReactNode }) {
+  const { instance } = useMsal();
   const [state, setState] = useState<State>({ phase: "loading" });
   const [attempt, setAttempt] = useState(0);
   const startedFor = useRef<number | null>(null);
@@ -63,7 +67,7 @@ export function AdminBootstrap({ children }: { children: ReactNode }) {
         }
         setState({ phase: "ready", me });
       } catch {
-        setState({ phase: "error", message: "We could not set up your account. Please try again." });
+        setState({ phase: "error", message: "Your session could not be loaded. Please sign in again." });
       }
     })();
   }, [attempt]);
@@ -73,8 +77,22 @@ export function AdminBootstrap({ children }: { children: ReactNode }) {
   }
   if (state.phase === "error") {
     return (
-      <div className="p-4">
-        <ErrorAlert message={state.message} retryLabel="Retry" onRetry={() => setAttempt((n) => n + 1)} />
+      <div className="space-y-3 p-4">
+        <ErrorAlert message={state.message} />
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            className="min-h-11"
+            onClick={() =>
+              void instance.logoutRedirect({ postLogoutRedirectUri: window.location.origin + "/" })
+            }
+          >
+            Sign out
+          </Button>
+          <Button type="button" variant="outline" className="min-h-11" onClick={() => setAttempt((n) => n + 1)}>
+            Retry
+          </Button>
+        </div>
       </div>
     );
   }

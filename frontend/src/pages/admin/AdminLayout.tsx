@@ -5,11 +5,13 @@ import { Menu } from "lucide-react";
 import { apiRequest } from "../../api/client";
 import { useMe } from "../../auth/AdminBootstrap";
 import { AppHeader } from "@/components/AppHeader";
+import { HeaderTitle } from "@/components/HeaderTitle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -18,6 +20,7 @@ import { useProviderLabel } from "@/lib/useProviderLabel";
 
 interface TenantInfo {
   name?: string;
+  logo_url?: string | null;
   timezone: string;
 }
 
@@ -58,16 +61,27 @@ export default function AdminLayout() {
     return () => controller.abort();
   }, [me]);
 
+  const email = me?.email;
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+    <div className="min-h-screen w-full bg-muted/40 text-foreground">
       <AppHeader
+        className="sticky top-0 z-10"
         title={
-          <p className="truncate text-sm text-muted-foreground" data-testid="tenant-timezone">
-            {tenant ? `${tenant.name ? tenant.name + " · " : ""}${tenant.timezone}` : ""}
-          </p>
+          <div className="flex min-w-0 flex-col">
+            <HeaderTitle name={tenant?.name || "Admin Dashboard"} logoUrl={tenant?.logo_url} />
+            {tenant?.name && <span className="truncate text-xs text-muted-foreground">Admin Dashboard</span>}
+          </div>
         }
         right={
           <>
+            {email && (
+              <span
+                data-testid="admin-email"
+                className="hidden max-w-[12rem] truncate text-sm text-muted-foreground md:inline"
+              >
+                {email}
+              </span>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -81,6 +95,7 @@ export default function AdminLayout() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {email && <DropdownMenuLabel className="md:hidden">{email}</DropdownMenuLabel>}
                 {navLinks.map((l) => (
                   <DropdownMenuItem key={l.to} asChild className="min-h-11">
                     <NavLink to={l.to}>{l.label}</NavLink>
@@ -99,16 +114,21 @@ export default function AdminLayout() {
           </>
         }
       />
-      <nav aria-label="Admin" className="hidden gap-1 border-b p-2 sm:flex">
-        {navLinks.map((l) => (
-          <NavLink key={l.to} to={l.to} className={linkClass}>
-            {l.label}
-          </NavLink>
-        ))}
-      </nav>
-      <main className="w-full min-w-0 flex-1 overflow-x-hidden p-2 md:p-4">
-        <Outlet />
-      </main>
+      <div className="mx-auto w-full max-w-md overflow-x-hidden p-4 sm:max-w-3xl md:max-w-5xl">
+        <nav aria-label="Admin" className="hidden gap-1 pb-3 sm:flex">
+          {navLinks.map((l) => (
+            <NavLink key={l.to} to={l.to} className={linkClass}>
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
+        <p className="mb-3 truncate text-sm text-muted-foreground" data-testid="tenant-timezone">
+          {tenant ? `${tenant.name ? tenant.name + " · " : ""}${tenant.timezone}` : ""}
+        </p>
+        <main className="min-w-0">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

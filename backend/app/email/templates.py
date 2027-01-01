@@ -174,7 +174,7 @@ def _status_line(data: BookingEmailData) -> str:
 
 def _price_text(data: BookingEmailData, audience: Audience) -> str | None:
     if audience == "customer" and data.hide_price:
-        return "Price on request"
+        return None
     if data.price is not None:
         return format_price(data.price, data.currency)
     return None

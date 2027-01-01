@@ -1,4 +1,5 @@
-import { Clock } from "lucide-react";
+import { Clock, Users } from "lucide-react";
+import { bookingCountLabel } from "../lib/bookingCount";
 import type { PublicProvider } from "../../../api/publicApi";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,12 @@ export function ProviderList({ providers, onSelect, timezone }: Props) {
                         {line}
                       </span>
                     ))}
+                    {bookingCountLabel(p.booking_count) && (
+                      <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <Users className="size-3 shrink-0" aria-hidden="true" />
+                        {bookingCountLabel(p.booking_count)}
+                      </span>
+                    )}
                   </span>
                 </button>
                 <Button

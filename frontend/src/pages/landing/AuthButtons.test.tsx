@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AuthButtons", () => {
-  it.each(["Sign in", "Get started"])("%s calls loginRedirect", async (label) => {
+  it.each(["Get started free"])("%s calls loginRedirect", async (label) => {
     loginRedirect.mockResolvedValue(undefined);
     render(<AuthButtons />);
     fireEvent.click(screen.getByRole("button", { name: label }));
@@ -28,9 +28,8 @@ describe("AuthButtons", () => {
       throw Object.assign(new Error("cancelled"), { errorCode: "user_cancelled" });
     });
     render(<AuthButtons />);
-    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get started free" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Get started" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Get started free" })).toBeEnabled();
   });
 });

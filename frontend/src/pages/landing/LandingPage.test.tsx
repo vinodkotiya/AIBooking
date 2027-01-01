@@ -42,14 +42,14 @@ afterEach(() => {
 describe("LandingPage", () => {
   it("shows the headline and description", () => {
     renderWithMode(<LandingPage />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Easy scheduling/);
-    expect(screen.getByText(/Share one link and let customers book/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/AI Booking for Local Businesses/);
+    expect(screen.getByText(/Share one link\. Customers book in seconds/)).toBeTruthy();
   });
 
-  it("shows Get started and Sign in buttons", () => {
+  it("shows the call-to-action buttons", () => {
     renderWithMode(<LandingPage />);
-    expect(screen.getByRole("button", { name: "Get started" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Sign in" }).length).toBe(2);
+    expect(screen.getByRole("button", { name: "Get started free" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Sign in" }).length).toBe(1);
     expect(screen.queryByText(/coming soon/i)).toBeNull();
   });
 
@@ -61,11 +61,13 @@ describe("LandingPage", () => {
   it("starts loginRedirect from every sign-in button without network calls", () => {
     renderWithMode(<LandingPage />);
     const buttons = [
-      screen.getByRole("button", { name: "Get started" }),
+      screen.getByRole("button", { name: "Get started free" }),
       ...screen.getAllByRole("button", { name: "Sign in" }),
+      screen.getByRole("button", { name: "Enable AI Booking (Free)" }),
+      screen.getByRole("button", { name: "Create your free booking page" }),
     ];
     for (const b of buttons) fireEvent.click(b);
-    expect(loginRedirect).toHaveBeenCalledTimes(3);
+    expect(loginRedirect).toHaveBeenCalledTimes(4);
     expect(loginRedirect).toHaveBeenCalledWith(loginRequest);
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -73,7 +75,7 @@ describe("LandingPage", () => {
   it("shows an error and keeps buttons enabled when loginRedirect rejects", async () => {
     loginRedirect.mockRejectedValue({ errorCode: "user_cancelled" });
     renderWithMode(<LandingPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Get started" }));
+    fireEvent.click(screen.getByRole("button", { name: "Get started free" }));
     expect((await screen.findAllByRole("alert")).length).toBeGreaterThanOrEqual(1);
     for (const b of screen.getAllByRole("button")) expect((b as HTMLButtonElement).disabled).toBe(false);
   });
@@ -92,7 +94,7 @@ describe("LandingPage", () => {
   });
   it("states the service is free", () => {
     renderWithMode(<LandingPage />);
-    expect(screen.getByText(/free/i)).toBeTruthy();
+    expect(screen.getAllByText(/free/i).length).toBeGreaterThan(0);
   });
 
   it("contains no pricing text", () => {
@@ -108,7 +110,7 @@ describe("App routing", () => {
         <App />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Easy scheduling/);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/AI Booking for Local Businesses/);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -119,8 +121,8 @@ describe("App routing", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/Acme Spa/)).toBeTruthy();
-    expect(screen.queryByText(/Easy scheduling/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Get started" })).toBeNull();
+    expect(screen.queryByText(/AI Booking for Local Businesses/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Get started free" })).toBeNull();
     expect(fetchMock).toHaveBeenCalled();
   });
 });

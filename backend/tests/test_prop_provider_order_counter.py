@@ -73,7 +73,8 @@ def test_property_16_admin_order_and_public_fields(items):
     pub = client.get("/api/public/tenants/acme/providers")
     assert pub.status_code == 200
     for p in pub.json():
-        assert "display_order" not in p and "booking_count" not in p
+        assert "display_order" not in p
+        assert p["booking_count"] == 3
 
 
 # Feature: booking-email-order-counter, Property 17: New provider display order

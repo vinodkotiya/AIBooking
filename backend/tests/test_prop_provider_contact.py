@@ -21,7 +21,7 @@ from tests.conftest import make_repos
 from tests.seed import seed_provider, seed_service
 
 BASE = "/api/public/tenants/acme"
-PROVIDER_KEYS = {"id", "name", "image_url", "description", "availability"}
+PROVIDER_KEYS = {"id", "name", "image_url", "description", "availability", "booking_count"}
 PHONE_CHARS = set("0123456789 +-().")
 
 # Exclude control (Cc) and surrogate (Cs) characters.

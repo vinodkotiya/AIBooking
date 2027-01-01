@@ -127,7 +127,7 @@ def test_property_9_content_completeness(data, audience):
     # price
     amount = format_price(data.price, data.currency) if data.price is not None else None
     if audience == "customer" and data.hide_price:
-        assert "Price on request" in text and "Price on request" in html
+        assert "Price on request" not in text and "Price on request" not in html
         if amount:
             assert amount not in text and amount not in html
     elif amount:

@@ -1,4 +1,5 @@
 import type { BookingResponse } from "../api/publicApi";
+import { formatPrice, PAY_LATER_NOTE } from "./format";
 
 export interface ConfirmationView {
   serviceName: string;
@@ -13,6 +14,19 @@ export interface ConfirmationView {
   meetingLink: string | null;
   /** Only for in-person sessions. */
   location: string | null;
+}
+
+/** Price and Currency rows; empty when the price is hidden or missing. */
+export function priceRows(
+  b: Pick<BookingResponse, "price" | "currency" | "hide_price">,
+  bookingType?: "free" | "prepay",
+): [string, string][] {
+  if (b.hide_price || b.price === null) return [];
+  const payLater = bookingType === "free" && Number(b.price) > 0;
+  return [
+    ["Price", formatPrice(b.price, b.currency) + (payLater ? ` · ${PAY_LATER_NOTE}` : "")],
+    ["Currency", b.currency],
+  ];
 }
 
 /** Pure view model for the confirmation screen. */

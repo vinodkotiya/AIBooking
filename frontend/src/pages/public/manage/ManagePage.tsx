@@ -17,7 +17,7 @@ import {
   type ManageDetails,
 } from "@/api/manageApi";
 import { formatPrice } from "@/lib/format";
-import { HeaderTitle } from "../PublicBookingFlow";
+import { HeaderTitle } from "@/components/HeaderTitle";
 import { CancelDialog } from "./CancelDialog";
 import { formatClock, formatDate } from "./formatWhen";
 import { actionOpens, viewModel } from "./manageView";
@@ -110,7 +110,7 @@ function DetailsCard({ d }: { d: ManageDetails }) {
             </>
           )}
         </Row>
-        <Row label="Price">{d.price === null ? "Price on request" : formatPrice(d.price, d.currency)}</Row>
+        {d.price !== null && !d.hide_price && <Row label="Price">{formatPrice(d.price, d.currency)}</Row>}
         <Row label="Booking ID">{d.booking_ref}</Row>
         <Row label="Name">{d.customer_name}</Row>
         <Row label="Email">{d.customer_email_masked}</Row>

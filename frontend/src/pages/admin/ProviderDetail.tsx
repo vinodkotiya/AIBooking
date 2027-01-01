@@ -588,6 +588,7 @@ export default function ProviderDetail() {
                     value={bookingCount}
                     onChange={(e) => setBookingCount(e.target.value)}
                   />
+                  <p className="text-xs text-muted-foreground">Shown on the booking page to show popularity.</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <Button type="submit" className={btn} disabled={busy}>Save details</Button>

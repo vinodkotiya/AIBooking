@@ -153,7 +153,7 @@ def test_property_4_hidden_price_never_reaches_customer(data, price):
     subject, text, body = render_booking_email(data, "customer")
     for out in (subject, text, body):
         assert formatted not in out
-    assert "Price on request" in text and "Price on request" in body
+    assert "Price on request" not in text and "Price on request" not in body
     for aud in ("admin", "provider"):
         _, t, h = render_booking_email(data, aud)
         assert formatted in t and formatted in h

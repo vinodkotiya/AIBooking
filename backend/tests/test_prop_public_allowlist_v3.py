@@ -22,7 +22,7 @@ from tests.conftest import make_repos
 from tests.seed import seed_provider, seed_service
 
 BASE = "/api/public/tenants/acme"
-PROVIDER_KEYS = {"id", "name", "image_url", "description", "availability"}
+PROVIDER_KEYS = {"id", "name", "image_url", "description", "availability", "booking_count"}
 TENANT_KEYS = {"name", "tenant_slug", "timezone", "currency", "theme", "provider_label", "logo_url"}
 
 

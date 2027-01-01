@@ -5,8 +5,7 @@ import { icsDownloadUrl, type CalendarLinks } from "@/api/manageApi";
 import { CalendarButtons } from "@/components/CalendarButtons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { renderConfirmation } from "../../../lib/confirmation";
-import { formatPrice, PAY_LATER_NOTE } from "../../../lib/format";
+import { priceRows, renderConfirmation } from "../../../lib/confirmation";
 
 interface Props {
   booking: BookingResponse;
@@ -31,13 +30,11 @@ export function Confirmation({
 }: Props) {
   const [logoFailed, setLogoFailed] = useState(false);
   const v = renderConfirmation(booking);
-  const payLater = bookingType === "free" && booking.price !== null && Number(booking.price) > 0;
   const rows: [string, string][] = [
     ["Provider", booking.provider_name],
     ["Service", v.serviceName],
     ["Duration", v.durationLabel],
-    ["Price", formatPrice(booking.price, booking.currency) + (payLater ? ` · ${PAY_LATER_NOTE}` : "")],
-    ["Currency", booking.currency],
+    ...priceRows(booking, bookingType),
     ["Start", `${v.date}, ${v.time} (${v.timezone})`],
   ];
   return (

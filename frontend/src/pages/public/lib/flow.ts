@@ -40,6 +40,12 @@ export function resolveFlow(i: FlowInput): FlowPlan {
   return { steps, skipService, backFromDuration };
 }
 
+/** The Lookup box shows on the provider and service steps; on duration only when it is the first step. */
+export function showLookup(step: Step, steps: Step[]): boolean {
+  if (step === "provider" || step === "service") return true;
+  return step === "duration" && steps[0] === "duration";
+}
+
 /** Next step in the fixed order. "confirmation" and "empty" are terminal. */
 export function nextStep(s: Step): Step {
   const i = ORDER.indexOf(s);

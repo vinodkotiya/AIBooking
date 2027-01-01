@@ -71,7 +71,7 @@ def test_provider_and_service_responses_are_allowlisted():
     c = make_client(repos)
     provs = c.get("/api/public/tenants/acme/providers").json()
     assert [p["id"] for p in provs] == [str(pid)]
-    assert set(provs[0]) == {"id", "name", "image_url", "description", "availability"}
+    assert set(provs[0]) == {"id", "name", "image_url", "description", "availability", "booking_count"}
     svcs = c.get(f"/api/public/tenants/acme/providers/{pid}/services").json()
     assert [s["id"] for s in svcs] == [str(sid)]
     assert set(svcs[0]) == {
