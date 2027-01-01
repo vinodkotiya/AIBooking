@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader } from "@/co
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorAlert } from "@/components/ErrorAlert";
+import AiAccessCard from "./AiAccessCard";
 import { DEFAULT_PROVIDER_LABEL, pluralize, withArticle } from "@/lib/providerLabel";
 import { resetProviderLabelCache } from "@/lib/useProviderLabel";
 import { TenantScope, ThemePicker, resolveTenantTheme, type TenantTheme } from "@/theme";
@@ -363,6 +364,7 @@ export default function ProfilePage() {
           {error && <ErrorAlert message={error} />}
         </CardFooter>
       </Card>
+      <AiAccessCard slug={tenant.tenant_slug} />
     </form>
   );
 }

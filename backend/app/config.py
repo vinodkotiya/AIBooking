@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     # Public site address used in manage links and emails.
     public_base_url: str = DEFAULT_PUBLIC_BASE_URL
 
+    # Public address of this API, used as `servers` in the /api/v1 OpenAPI file.
+    # Empty means derive it from the incoming request.
+    api_public_url: str = ""
+
     @property
     def public_base_url_clean(self) -> str:
         value = (self.public_base_url or "").strip().rstrip("/")

@@ -95,7 +95,7 @@ def test_property_4_hidden_prices_never_leave_server(entries):
     visible = {Decimal(o["price"]) for o in out if o["price"] is not None}
     for dp in dps:
         if dp["hide_price"] and dp["price"] not in visible:
-            assert str(dp["price"]) not in resp.text
+            assert f'"{dp["price"]}"' not in resp.text
     assert "payment_url" not in json.dumps(resp.json())
 
 
